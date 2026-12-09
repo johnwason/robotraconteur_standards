@@ -35,6 +35,7 @@ A document is a JSON value whose root is an envelope with a `$type`. The value o
 
 ```json
 {
+  "$schema": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json",
   "$robotraconteur-robdef": ["service experimental.reynard_the_robot\n\nstdver 0.10\n\nstruct ReynardState\n    field double time\n    field double[2] robot_position\nend\n"],
   "$type": "experimental.reynard_the_robot.ReynardState",
   "$value": { "time": 1.5, "robot_position": [0.1, 0.2] }
@@ -48,10 +49,22 @@ The root envelope may contain:
 | `$type` | Yes | The type of the value, as a [type string](#type-strings), or `$message`, `$messageentry`, or `$messageelement` |
 | `$value` or `$b64value` | Yes, exactly one | The value. See [Envelopes](#envelopes) |
 | `$robotraconteur-robdef` | No | Service definitions needed to decode the value |
-| `$schema` | No | The URI of a JSON Schema for the document |
+| `$schema` | No, but writers should include it | The URI of a JSON Schema for the document. See [Version](#version) |
 | Other names starting with `$` | No | Metadata. See [Metadata](#metadata) |
 
 `$robotraconteur-robdef`, if present, is an array of strings. Each string is one service definition in the standard text format, as described in the [Robot Raconteur Service Definition Standard](service_defintion.md). Writers should include every service definition the document's types use, including imported ones, unless the reader is known to have them. If the reader already has a service definition with the same name, the embedded one takes precedence for decoding this document. `$robotraconteur-robdef` is only allowed at the root.
+
+### Version
+
+The schema for this standard is published at a URI that holds its version, `major.minor`:
+
+```text
+https://robotraconteur.com/schemas/json/<major>.<minor>/robotraconteur.schema.json
+```
+
+This document defines version 1.0, at `https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json`. Writers should set `$schema` at the root to this URI and make it the first property, so that a Robot Raconteur JSON document can be recognized from the start of the text and its version is known.
+
+A new minor version only adds things that a reader of an earlier minor version can ignore, such as new metadata. A new major version may change the encoding. If `$schema` is a URI under `https://robotraconteur.com/schemas/json/`, readers must reject the document if they do not support its major version, and should accept it if only the minor version is newer. A document may instead give the URI of another schema, such as one generated for its type, or no `$schema`; readers then assume the version they support.
 
 ## Envelopes
 
@@ -382,7 +395,7 @@ Readers must decode the value with the type given by the root `$type` and the se
 
 ## JSON Schema
 
-[robotraconteur.schema.json](robotraconteur.schema.json) validates the structure of a document: the root envelope, type strings, envelopes, and messages in full. Since a value's plain form depends on its type, it does not check that values match their types. Its `$defs` give a building block for each kind of value, such as `double`, `int64`, `multidimarray`, `enum`, `map_string`, and `varvalue`.
+[robotraconteur.schema.json](robotraconteur.schema.json), with `$id` `https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json`, validates the structure of a document: the root envelope, type strings, envelopes, and messages in full. Since a value's plain form depends on its type, it does not check that values match their types. Its `$defs` give a building block for each kind of value, such as `double`, `int64`, `multidimarray`, `enum`, `map_string`, and `varvalue`.
 
 A schema for the values of a specific type can be generated from service definitions, using these building blocks. For a value of type T, it accepts the plain form of T, or an envelope whose `$value` is the plain form of T and whose `$type`, if present, is T.
 
@@ -395,4 +408,3 @@ A schema for the values of a specific type can be generated from service definit
 
 * A packed layout for pods, so that pod arrays may use `$b64value`.
 * A naming convention for metadata, so that tools do not use the same names for different things.
-* A version marker for the encoding, such as a `$robotraconteur-json-version` property at the root.

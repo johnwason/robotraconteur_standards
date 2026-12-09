@@ -1,12 +1,12 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://robotraconteur.com/schemas/robotraconteur.schema.json",
+    "$id": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json",
     "title": "Robot Raconteur JSON value document",
     "description": "A Robot Raconteur value encoded as JSON. The document root is a value envelope that gives the fully qualified type of the value. Service definitions needed to decode it may be embedded in \"$robotraconteur-robdef\". Inside the document, a value is written either in its plain form, with its type taken from the service definition, or in an envelope. The plain form depends on the type, so this schema checks the document and the shape of each building block, not that a value matches its type. Schemas generated from service definitions accept, for each value of type T, the plain form of T or an envelope whose \"$value\" is the plain form of T. An envelope may instead hold a message, message entry or message element, with \"$type\" set to \"$message\", \"$messageentry\" or \"$messageelement\"; these are checked fully, since message elements state their own types.",
     "allOf": [{ "$ref": "#/$defs/envelope" }],
     "required": ["$type"],
     "properties": {
-        "$schema": { "type": "string", "format": "uri-reference" },
+        "$schema": { "type": "string", "format": "uri-reference", "description": "The URI of a JSON Schema for the document. Writers should give the URI of this schema, which identifies the document as Robot Raconteur JSON and gives the version of the encoding. Readers reject a URI under https://robotraconteur.com/schemas/json/ whose major version they do not support." },
         "$robotraconteur-robdef": { "$ref": "#/$defs/robdefs" }
     },
     "$defs": {
