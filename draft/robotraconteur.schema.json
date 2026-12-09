@@ -23,12 +23,15 @@
         },
 
         "envelope": {
-            "description": "A value with its type and metadata. Any JSON object with a property name starting with \"$\" is an envelope. It holds the value in exactly one of \"$value\" (the plain form) or \"$b64value\" (raw bytes). \"$type\" is optional where the service definition gives the type, and must then name that same type. Every other property starting with \"$\" is metadata, which readers ignore if they do not recognize it. Names starting with \"$robotraconteur-\" are reserved for this standard.",
+            "description": "A value with its type and metadata. Any JSON object with a property name starting with \"$\" is an envelope. It holds the value in exactly one of \"$value\" (the plain form) or \"$b64value\" (raw bytes). \"$type\" is optional where the service definition gives the type, and must then name that same type. Every other property starting with \"$\" is metadata, which readers ignore if they do not recognize it. Names starting with \"$robotraconteur-\" are reserved for this standard. An envelope must not directly hold another envelope: \"$value\" is always a plain form, though envelopes may appear deeper inside it, such as list items or struct fields.",
             "type": "object",
             "propertyNames": { "pattern": "^\\$" },
             "properties": {
                 "$type": { "anyOf": [{ "$ref": "#/$defs/typeString" }, { "$ref": "#/$defs/messageTypeName" }] },
-                "$value": true,
+                "$value": {
+                    "description": "The plain form of the value. It must not itself be an envelope: metadata and \"$type\" go in this envelope, not in a second one inside it.",
+                    "not": { "type": "object", "not": { "propertyNames": { "not": { "pattern": "^\\$" } } } }
+                },
                 "$b64value": { "$ref": "#/$defs/b64value" }
             },
             "oneOf": [
