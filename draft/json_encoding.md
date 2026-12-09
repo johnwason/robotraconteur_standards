@@ -12,7 +12,7 @@ Copyright &copy; 2026 Wason Technology, LLC
 
 ## Abstract
 
-Robot Raconteur values are normally carried in binary messages, as described in the [Robot Raconteur Value Types Standard](value_types.md). Many tools need the same values as text instead: command line clients, web applications, AI agents, log files, configuration files, and test fixtures. This standard specifies how Robot Raconteur values, messages, message entries, and message elements are encoded as JSON. The encoding is readable in its plain form, can be lossless where needed, and lets any value carry metadata. The file [robotraconteur.schema.json](robotraconteur.schema.json) is a JSON Schema (draft 2020-12) for documents in this encoding.
+Robot Raconteur values are normally carried in binary messages, as described in the [Robot Raconteur Value Types Standard](value_types.md). Many tools need the same values as text instead: command line clients, web applications, AI agents, log files, configuration files, and test fixtures. This standard specifies how Robot Raconteur values are encoded as JSON. The optional [JSON Message Profile](json_messages.md) extends it to messages, message entries, and message elements. The encoding is readable in its plain form, can be lossless where needed, and lets any value carry metadata. The file [robotraconteur.schema.json](robotraconteur.schema.json) is a JSON Schema (draft 2020-12) for documents in this encoding.
 
 ## Introduction
 
@@ -21,11 +21,11 @@ The encoding of a value is directed by its type. A JSON number `1` may be an `in
 Each value is written in one of two forms:
 
 * The *plain form*, such as `1.5`, `[1, 2, 3]`, or `{"x": 1, "y": 2}`. Most values in most documents are in plain form.
-* An *envelope*, a JSON object whose property names all start with `$`. An envelope holds a value in plain form or as base64 bytes, and may state the type of the value and carry metadata.
+* An *envelope*, a JSON object whose property names start with `$`. An envelope holds a value in plain form or as base64 bytes, and may state the type of the value and carry metadata.
 
 Robot Raconteur names cannot start with `$`, so an envelope can never be mistaken for a structure. String map keys can start with `$`, so such keys are escaped (see [Maps](#maps)).
 
-Messages, message entries, and message elements have their own form, which states the type of every element and so can be decoded without service definitions (see [Messages](#messages)).
+Messages, message entries, and message elements have their own form, defined by the optional [JSON Message Profile](json_messages.md).
 
 The key words "must", "must not", "should", and "may" are used as in RFC 2119.
 
@@ -46,7 +46,7 @@ The root envelope may contain:
 
 | Property | Required | Description |
 | --- | --- | --- |
-| `$type` | Yes | The type of the value, as a [type string](#type-strings), or `$message`, `$messageentry`, or `$messageelement` |
+| `$type` | Yes | The type of the value, as a [type string](#type-strings), or a type of the [JSON Message Profile](json_messages.md) |
 | `$value` or `$b64value` | Yes, exactly one | The value. See [Envelopes](#envelopes) |
 | `$robotraconteur-robdef` | No | Service definitions needed to decode the value |
 | `$schema` | No, but writers should include it | The URI of a JSON Schema for the document. See [Version](#version) |
@@ -68,7 +68,7 @@ A new minor version only adds things that a reader of an earlier minor version c
 
 ## Envelopes
 
-An envelope is a JSON object in which every property name starts with `$`. Any JSON object with at least one property name starting with `$` is an envelope, wherever it appears. An envelope must contain exactly one of:
+Any JSON object with at least one property name starting with `$` is an envelope, wherever it appears. Every property name of an envelope must start with `$`, so an object that mixes names with and without `$` is an error. An envelope must contain exactly one of:
 
 * `$value`: the value in plain form.
 * `$b64value`: the value as base64 bytes. See [Base64 Values](#base64-values).
@@ -117,7 +117,7 @@ The rules are those of service definitions, with these additions:
 * Named types must be fully qualified, since a type string has no service definition to resolve names in.
 * The type must be concrete. `varvalue` alone, `void`, object types, and the `{generator}` container are not allowed. Containers of `varvalue`, such as `varvalue{list}`, are allowed.
 
-Names starting with `$` are reserved for the types of this standard: `$message`, `$messageentry`, and `$messageelement`. They are not Robot Raconteur types.
+Names starting with `$` are reserved for types defined by this standard and its profiles, such as `$message`, `$messageentry`, and `$messageelement` of the [JSON Message Profile](json_messages.md). They are not Robot Raconteur types.
 
 ## Plain Form
 
@@ -137,11 +137,13 @@ Plain form does not keep the bits of a NaN, and some JSON libraries round number
 
 `int64` and `uint64` are decimal strings, such as `"-9223372036854775808"`, since many JSON libraries lose precision above 2<sup>53</sup>. The string must have no sign other than a leading `-` for `int64`, no leading zeros, and no spaces. Readers must reject values outside the range of the type.
 
+So that hand-written documents, such as configuration files, can use plain numbers, readers must also accept an `int64` or `uint64` written as a JSON integer from -(2<sup>53</sup>-1) to 2<sup>53</sup>-1, within the range of the type, and must reject larger magnitudes written this way. Writers must write strings.
+
 ### Booleans, Strings, and Complex Numbers
 
 `bool` is `true` or `false`.
 
-`string` is a JSON string.
+`string` is a JSON string. Robot Raconteur strings are UTF-8, so a string must be valid Unicode: readers must reject a string or property name with an unpaired surrogate escape, such as `"\ud800"`, and writers must report an error for a string that is not valid UTF-8 rather than replace characters.
 
 `cdouble` and `csingle` are objects with both `real` and `imag`, each written as a floating point number of the matching precision:
 
@@ -175,6 +177,8 @@ Multidimensional arrays must not be null.
 ### Structures
 
 A structure is an object with one property for each field, named as in the service definition, holding the field's value. Writers must include every field. Property order is not significant. A structure may be null.
+
+Readers must reject a structure with a missing field. Readers must ignore a property that is not a field of the structure, so that a document written with a newer version of a service definition, which adds fields, can still be read. Such a property must still have a valid field name. These rules apply to pods and namedarrays too.
 
 ```json
 { "time": 1.5, "robot_position": [0.1, 0.2] }
@@ -267,7 +271,7 @@ An enum in a `varvalue` is sent as `int32` and is read as `int32[]`. Readers mus
 
 * Numbers, as scalars, arrays, and the `array` of multidimensional arrays. A scalar is one element, such as 8 bytes for a `double`.
 * Namedarrays, as scalars, arrays, and the `array` of multidimensional arrays.
-* The `Data` of numeric message elements.
+* The `Data` of numeric message elements, in the [JSON Message Profile](json_messages.md).
 
 It is not allowed for strings, structures, pods, enums, containers, or whole messages. The number of bytes must be a whole number of elements, and meet any fixed or maximum length of the type.
 
@@ -277,108 +281,12 @@ It is not allowed for strings, structures, pods, enums, containers, or whole mes
 { "$type": "double[]", "$b64value": "mpmZmZmZuT+amZmZmZnJPw==" }
 ```
 
-## Messages
+## Limits
 
-A message, message entry, or message element is held in an envelope whose `$type` is `$message`, `$messageentry`, or `$messageelement`, with the object in `$value`. These are allowed at the document root, and wherever an application documents that it stores them. They are not allowed in a `varvalue`, and `$b64value` is not allowed for them.
+These rules apply to the JSON text of every document:
 
-The form gives the logical content of messages, as described in the [Framework Architecture Standard](framework_architecture.md), [Message Version 2 Serialization Format](message_v2.md), and [Message Version 4 Serialization Format](message_v4.md). Sizes, counts, and the format version are not included, since serialization computes them, so messages of both versions are written in the same form. Property names are the field names of those standards.
-
-### Message
-
-```json
-{
-  "Header": {
-    "SenderNodeID": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c}",
-    "SenderNodeName": "reynard",
-    "SenderEndpoint": 1,
-    "ReceiverEndpoint": 2
-  },
-  "Entries": [ { ... } ]
-}
-```
-
-| Header property | Type | Flag |
-| --- | --- | --- |
-| `MessageFlags` | `uint8` | See [Flags](#flags) |
-| `SenderNodeID`, `ReceiverNodeID` | NodeID | ROUTING_INFO |
-| `SenderNodeName`, `ReceiverNodeName` | string | ROUTING_INFO |
-| `SenderEndpoint`, `ReceiverEndpoint` | `uint32` | ENDPOINT_INFO |
-| `Priority` | `uint16` | PRIORITY |
-| `MetaData` | string | META_INFO |
-| `MessageID`, `MessageResID` | `uint16` | META_INFO |
-| `StringTable` | array of `{ "Code": uint32, "Value": string }` | STRING_TABLE |
-| `Extended` | base64 | EXTENDED |
-
-A NodeID is a UUID string. Writers use the braced form, such as `{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c}`. Readers must also accept it without braces.
-
-### Message Entry
-
-| Property | Type | Flag |
-| --- | --- | --- |
-| `EntryFlags` | `uint8` | See [Flags](#flags) |
-| `EntryType` | `uint16` | Always present. The number of the entry type |
-| `ServicePath` | string | SERVICE_PATH_STR |
-| `ServicePathCode` | `uint32` | SERVICE_PATH_CODE |
-| `MemberName` | string | MEMBER_NAME_STR |
-| `MemberNameCode` | `uint32` | MEMBER_NAME_CODE |
-| `RequestID` | `uint32` | REQUEST_ID |
-| `Error` | `uint16` | ERROR. The number of the error type |
-| `MetaData` | string | META_INFO |
-| `Extended` | base64 | EXTENDED |
-| `Elements` | array of message elements | Always present |
-
-### Message Element
-
-| Property | Type | Flag |
-| --- | --- | --- |
-| `ElementFlags` | `uint8` | See [Flags](#flags) |
-| `ElementName` | string | ELEMENT_NAME_STR |
-| `ElementNameCode` | `uint32` | ELEMENT_NAME_CODE |
-| `ElementNumber` | `int32` | ELEMENT_NUMBER |
-| `ElementType` | number | Always present. The element type code |
-| `ElementTypeName` | string | ELEMENT_TYPE_NAME_STR |
-| `ElementTypeNameCode` | `uint32` | ELEMENT_TYPE_NAME_CODE |
-| `MetaData` | string | META_INFO |
-| `Extended` | base64 | EXTENDED |
-| `Data` | See below | Always present |
-
-An element has `ElementName` or `ElementNumber`, not both. `ElementType` must be a code that is sent in messages: 0 to 14, 101 to 103, 108 to 111, or 115 to 117. `Data` depends on `ElementType`:
-
-| `ElementType` | `Data` |
-| --- | --- |
-| 0 (void) | `null` |
-| 11 (string) | A JSON string |
-| Numeric types | An array in the plain form of the type, even for a single number, or `{ "$b64value": ... }` |
-| 101, 102, 103, 108, 109, 110, 111, 115, 116, 117 | An array of message elements |
-
-```json
-{
-  "ElementName": "value", "ElementType": 101,
-  "ElementTypeName": "experimental.reynard_the_robot.ReynardState",
-  "Data": [
-    { "ElementName": "time", "ElementType": 1, "Data": [1.5] },
-    { "ElementName": "robot_position", "ElementType": 1, "Data": { "$b64value": "mpmZmZmZuT+amZmZmZnJPw==" } }
-  ]
-}
-```
-
-Readers must reject elements nested more than 512 deep.
-
-### Flags
-
-Each property in the tables above is present when its flag is set. A writer that stores a message exactly writes every property whose flag is set, even when its value is empty, and writes no others. The flags can then be derived from the properties present, and are written only when they differ from the derived flags:
-
-* Element flags can always be derived.
-* Entry flags can always be derived.
-* Header flags can be derived, except UNRELIABLE (0x08), which has no property, and MULTIPLE_ENTRIES (0x40), which is derived as set when the number of entries is not one.
-
-A reader serializing a message uses `MessageFlags`, `EntryFlags`, or `ElementFlags` if present, and otherwise the derived flags.
-
-Writers may instead leave out empty strings, and an `Error` of 0, for readability. The message then has the same content, but its version 4 serialization may differ, and the derived flags may lack flags that version 2 serialization requires. A reader serializing such a message to version 2 must use the version 2 flags for every header, entry, and element that does not state its flags:
-
-* Header: ROUTING_INFO, ENDPOINT_INFO, META_INFO, and MULTIPLE_ENTRIES.
-* Entry: SERVICE_PATH_STR, MEMBER_NAME_STR, REQUEST_ID, ERROR, and META_INFO.
-* Element: ELEMENT_NAME_STR, ELEMENT_TYPE_NAME_STR, and META_INFO, with ELEMENT_NUMBER in place of ELEMENT_NAME_STR for numbered elements.
+* JSON objects and arrays must not be nested more than 512 deep, counting the root object as 1. Readers must reject deeper documents with an error, and should check the depth while parsing, so that deep input cannot exhaust the stack of a recursive parser. Robot Raconteur values in real use are far shallower.
+* Property names within an object must be unique. Writers must not write duplicate names, and readers should reject them. JSON libraries differ in which duplicate they keep.
 
 ## Readers and Writers
 
@@ -391,17 +299,21 @@ Readers must decode the value with the type given by the root `$type` and the se
 * The byte count of a `$b64value` is a whole number of elements, and meets the length of the type.
 * The value of a `varvalue` matches its `$type`.
 * A `$type` outside the root and `varvalue` names the declared type.
-* Message elements are nested at most 512 deep.
+* A structure, pod, or namedarray has every field, and its other property names are valid field names.
+* Strings and property names have no unpaired surrogates.
+* JSON is nested at most 512 deep, and property names are unique.
 
 ## JSON Schema
 
-[robotraconteur.schema.json](robotraconteur.schema.json), with `$id` `https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json`, validates the structure of a document: the root envelope, type strings, envelopes, and messages in full. Since a value's plain form depends on its type, it does not check that values match their types. Its `$defs` give a building block for each kind of value, such as `double`, `int64`, `multidimarray`, `enum`, `map_string`, and `varvalue`.
+[robotraconteur.schema.json](robotraconteur.schema.json), with `$id` `https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json`, validates the structure of a document: the root envelope, type strings, envelopes, and the messages of the [JSON Message Profile](json_messages.md) in full. Since a value's plain form depends on its type, it does not check that values match their types. Its `$defs` give a building block for each kind of value, such as `double`, `int64`, `multidimarray`, `enum`, `map_string`, and `varvalue`.
 
 A schema for the values of a specific type can be generated from service definitions, using these building blocks. For a value of type T, it accepts the plain form of T, or an envelope whose `$value` is the plain form of T and whose `$type`, if present, is T.
 
 ## Design Notes
 
 * **Maps as JSON objects.** Writing maps as arrays of `{ "$key": ..., "$value": ... }` entries would avoid escaping keys and keep `int32` keys as numbers. Objects were kept instead because they are much more readable, and work with common tools such as `jq` and JSON Pointer. Keys that need escaping are rare.
+* **Messages as a profile.** Every binding needs values, for configuration, logs, and fixtures. JSON messages are mostly for debugging and packet captures, and need flag and header rules that value readers do not, so they are an optional profile rather than part of this standard.
+* **Unknown fields are ignored.** Rejecting them would break every older reader whenever a service definition gains a field. Since every field is required, a misspelled field name is still caught as a missing field.
 * **Varvalue envelopes.** Earlier tools wrote `varvalue` as `{ "type": ..., "value": ... }`. This standard uses the envelope form, `{ "$type": ..., "$value": ... }`, so that every typed value has the same form.
 
 ## Open Issues
