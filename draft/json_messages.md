@@ -85,13 +85,13 @@ A NodeID is a UUID string. Writers use the braced form, such as `{6f1a3c2e-0b4d-
 | `Extended` | base64 | EXTENDED |
 | `Data` | See below | Always present |
 
-An element has `ElementName` or `ElementNumber`, not both. `ElementType` must be a code that is sent in messages: 0 to 14, 101 to 103, 108 to 111, or 115 to 117. `Data` depends on `ElementType`:
+An element has `ElementName` or `ElementNumber`, not both. The envelope with `$b64value` in `Data` may hold metadata, as any envelope may, but not `$value` or `$type`, since `ElementType` gives the type. `ElementType` must be a code that is sent in messages: 0 to 14, 101 to 103, 108 to 111, or 115 to 117. `Data` depends on `ElementType`:
 
 | `ElementType` | `Data` |
 | --- | --- |
 | 0 (void) | `null` |
 | 11 (string) | A JSON string |
-| Numeric types | An array in the plain form of the type, even for a single number, or `{ "$b64value": ... }` |
+| Numeric types | An array in the plain form of the type, even for a single number, or an envelope with `$b64value` |
 | 101, 102, 103, 108, 109, 110, 111, 115, 116, 117 | An array of message elements |
 
 ```json
@@ -122,6 +122,8 @@ Writers may instead leave out empty strings, and an `Error` of 0, for readabilit
 * Header: ROUTING_INFO, ENDPOINT_INFO, META_INFO, and MULTIPLE_ENTRIES.
 * Entry: SERVICE_PATH_STR, MEMBER_NAME_STR, REQUEST_ID, ERROR, and META_INFO.
 * Element: ELEMENT_NAME_STR, ELEMENT_TYPE_NAME_STR, and META_INFO, with ELEMENT_NUMBER in place of ELEMENT_NAME_STR for numbered elements.
+
+A reader that holds messages independently of the serialization version, as Robot Raconteur Core does, may combine the two: when flags are not stated, it uses the derived flags together with these version 2 flags, leaving out a `_STR` flag where only the matching `_CODE` property is present. The message can then be serialized as either version, since version 4 serialization recomputes the flags that depend on content, such as META_INFO and MULTIPLE_ENTRIES. A writer for such a reader states the flags only when they differ from the flags the reader would use, so that messages built by Robot Raconteur Core, which start with the version 2 flags, are written without flags.
 
 ## Readers
 

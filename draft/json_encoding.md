@@ -116,6 +116,7 @@ The rules are those of service definitions, with these additions:
 
 * Named types must be fully qualified, since a type string has no service definition to resolve names in.
 * The type must be concrete. `varvalue` alone, `void`, object types, and the `{generator}` container are not allowed. Containers of `varvalue`, such as `varvalue{list}`, are allowed.
+* `string` and `varvalue` cannot be arrays, and array lengths and dimensions are written without leading zeros and must be greater than zero, so `double[0]` and `double[0-]` are not allowed.
 
 Names starting with `$` are reserved for types defined by this standard and its profiles, such as `$message`, `$messageentry`, and `$messageelement` of the [JSON Message Profile](json_messages.md). They are not Robot Raconteur types.
 
@@ -126,6 +127,8 @@ The plain form of each type is given below. Writers must write the canonical for
 ### Floating Point Numbers
 
 `double` and `single` are JSON numbers. Writers must write the shortest decimal that reads back to the same value: the same `double` for `double`, and the same `single` for `single`, so that `0.1` as a `single` is written `0.1`, not `0.10000000149011612`. Negative zero should be written `-0.0`.
+
+Readers must convert a decimal directly to the precision of the type, rounding to nearest. A `single` must not be read by converting to `double` and then to `single`: rounding twice gives a different `single` for some decimals, such as `1.000000059604644775390626`.
 
 JSON has no NaN or infinity, so these are written as the strings `"NaN"`, `"Infinity"`, and `"-Infinity"`. Other strings are not allowed.
 
@@ -188,7 +191,7 @@ Readers must reject a structure with a missing field. Readers must ignore a prop
 
 A pod is written as a structure is. Pods must not be null. A pod array is a JSON array of pod objects, and a pod multidimensional array has an `array` of pod objects.
 
-Within a pod, fixed size multidimensional fields are written as multidimensional arrays, with `dims` equal to the declared dimensions, even though messages store them without dimensions.
+Within a pod, fixed size multidimensional fields are written as multidimensional arrays, with `dims` equal to the declared dimensions, even though messages store them without dimensions. Since the dimensions are fixed, readers must also accept the flattened array alone, in column-major order, or an envelope holding it, such as `[1, 0, 0, 1]` or `{ "$b64value": "..." }` for a `double[2,2]` field. Readers must also accept the flattened array for fixed size multidimensional fields of namedarrays, where `$b64value` is not allowed, since a namedarray is written in base64 as a whole.
 
 ### Named Arrays
 
@@ -202,13 +205,18 @@ A namedarray array is a JSON array of these objects. Since a namedarray is store
 
 ### Enums
 
-Writers must write an enum as an object with its number and, if the number has a name in the definition, the name:
+Writers must write an enum as its name, if the number has a name in the definition, and otherwise as its number:
+
+```json
+"jog"
+7
+```
+
+Readers must accept the name and the number, and must also accept an object with the number and, optionally, the name. If an object has both, readers must use the number:
 
 ```json
 { "value": 2, "name": "jog" }
 ```
-
-Readers must also accept the number alone, such as `2`, and the name alone, such as `"jog"`. If an object has both, readers must use the number.
 
 ### Lists
 
@@ -257,6 +265,8 @@ Messages do not keep all the information of a type, so a value that passes throu
 
 An enum in a `varvalue` is sent as `int32` and is read as `int32[]`. Readers must accept any concrete type, such as `double` or `double[3]`.
 
+A `varvalue` written with another type, such as `double`, comes back with the type in the table, such as `double[]`, once it passes through a message or a language binding. Tools that compare documents should therefore compare them after converting each `varvalue` to the type in the table.
+
 ## Base64 Values
 
 `$b64value` holds a value as base64 (RFC 4648, with padding) of its bytes in Robot Raconteur message format:
@@ -273,7 +283,7 @@ An enum in a `varvalue` is sent as `int32` and is read as `int32[]`. Readers mus
 * Namedarrays, as scalars, arrays, and the `array` of multidimensional arrays.
 * The `Data` of numeric message elements, in the [JSON Message Profile](json_messages.md).
 
-It is not allowed for strings, structures, pods, enums, containers, or whole messages. The number of bytes must be a whole number of elements, and meet any fixed or maximum length of the type.
+It is not allowed for strings, structures, pods, enums, containers, the fields inside a namedarray, or whole messages. Numeric fields of pods are numbers, and may use it. The number of bytes must be a whole number of elements, and meet any fixed or maximum length of the type.
 
 `$b64value` keeps the exact bits of every value, including NaN payloads, negative zero, and 64-bit integers, and is about a third larger than the binary data, much smaller than JSON numbers for large arrays.
 
@@ -287,6 +297,7 @@ These rules apply to the JSON text of every document:
 
 * JSON objects and arrays must not be nested more than 512 deep, counting the root object as 1. Readers must reject deeper documents with an error, and should check the depth while parsing, so that deep input cannot exhaust the stack of a recursive parser. Robot Raconteur values in real use are far shallower.
 * Property names within an object must be unique. Writers must not write duplicate names, and readers should reject them. JSON libraries differ in which duplicate they keep.
+* Readers may limit the size of a document, the length of strings, and the number of elements of arrays, maps, and lists, to protect against hostile input. A reader must report an error when a limit is exceeded, never truncate the value.
 
 ## Readers and Writers
 
@@ -314,6 +325,7 @@ A schema for the values of a specific type can be generated from service definit
 * **Maps as JSON objects.** Writing maps as arrays of `{ "$key": ..., "$value": ... }` entries would avoid escaping keys and keep `int32` keys as numbers. Objects were kept instead because they are much more readable, and work with common tools such as `jq` and JSON Pointer. Keys that need escaping are rare.
 * **Messages as a profile.** Every binding needs values, for configuration, logs, and fixtures. JSON messages are mostly for debugging and packet captures, and need flag and header rules that value readers do not, so they are an optional profile rather than part of this standard.
 * **Unknown fields are ignored.** Rejecting them would break every older reader whenever a service definition gains a field. Since every field is required, a misspelled field name is still caught as a missing field.
+* **Enums as names.** Enums were first written as `{ "value": 2, "name": "jog" }`, which is safe if a value is renamed but verbose in configuration files and logs. Writers now write the name alone, which matches how people write enums by hand. A document then depends on the names, so renaming an enum value breaks documents that use the old name. Writers that must survive renames can write the number or the object form, which readers accept.
 * **Varvalue envelopes.** Earlier tools wrote `varvalue` as `{ "type": ..., "value": ... }`. This standard uses the envelope form, `{ "$type": ..., "$value": ... }`, so that every typed value has the same form.
 
 ## Open Issues
