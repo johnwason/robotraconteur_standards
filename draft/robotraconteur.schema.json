@@ -13,7 +13,7 @@
         "robdefs": {
             "description": "Service definitions in the standard text format, one string each. A reader uses them to resolve the named types in the document. Imported service definitions must also be included, unless the reader is expected to have them already. Only allowed at the document root.",
             "type": "array",
-            "items": { "type": "string", "pattern": "^\\s*service\\s" }
+            "items": { "type": "string", "pattern": "^(?:\\s|#.*\\n)*service\\s", "description": "The text of a service definition. Blank lines and comments may come before the service statement." }
         },
         "typeString": {
             "description": "A Robot Raconteur type, as written in a service definition, with every named type fully qualified. Examples: \"double\", \"int32[3]\", \"uint8[*]\", \"string{list}\", \"com.robotraconteur.geometry.Pose[]\", \"varvalue{string}\". The type must be concrete: \"varvalue\" alone, \"void\", object types and the generator container are not allowed. Strings cannot be arrays, and structures and enums can only be arrays inside containers, as in service definitions.",
