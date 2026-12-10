@@ -66,5 +66,59 @@
             {"description": "$schema", "data": {"$schema": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json", "$value": 1.5}, "valid": false},
             {"description": "$robotraconteur-robdef", "data": {"$robotraconteur-robdef": [], "$value": 1.5}, "valid": false}
         ]
+    },
+    {
+        "description": "$value by $type",
+        "tests": [
+            {"description": "double", "data": {"$type": "double", "$value": 1.5}, "valid": true},
+            {"description": "double as NaN", "data": {"$type": "double", "$value": "NaN"}, "valid": true},
+            {"description": "string", "data": {"$type": "string", "$value": "a"}, "valid": true},
+            {"description": "int64 as a string", "data": {"$type": "int64", "$value": "-5"}, "valid": true},
+            {"description": "cdouble", "data": {"$type": "cdouble", "$value": {"real": 1, "imag": 2}}, "valid": true},
+            {"description": "array", "data": {"$type": "uint8[]", "$value": [0, 255]}, "valid": true},
+            {"description": "fixed length array", "data": {"$type": "double[3]", "$value": [1, 2, 3]}, "valid": true},
+            {"description": "maximum length array", "data": {"$type": "double[3-]", "$value": [1]}, "valid": true},
+            {"description": "multidimensional array", "data": {"$type": "double[*]", "$value": {"dims": [2], "array": [1, 2]}}, "valid": true},
+            {"description": "fixed multidimensional array", "data": {"$type": "int32[2,2]", "$value": {"dims": [2, 2], "array": {"$b64value": "AAAA"}}}, "valid": true},
+            {"description": "multidimensional array with one dimension", "data": {"$type": "double[2,]", "$value": {"dims": [2], "array": [1, 2]}}, "valid": true},
+            {"description": "list", "data": {"$type": "double[]{list}", "$value": [[1], [2, 3]]}, "valid": true},
+            {"description": "null list", "data": {"$type": "string{list}", "$value": null}, "valid": true},
+            {"description": "map with int32 keys", "data": {"$type": "string{int32}", "$value": {"-1": "a"}}, "valid": true},
+            {"description": "map with string keys", "data": {"$type": "a.B{string}", "$value": {"%24a": null}}, "valid": true},
+            {"description": "named type is not checked", "data": {"$type": "a.B", "$value": "anything"}, "valid": true},
+            {"description": "named type array is not checked", "data": {"$type": "a.B[]", "$value": {"x": 1}}, "valid": true},
+            {"description": "string for a double", "data": {"$type": "double", "$value": "hello"}, "valid": false},
+            {"description": "number for a string", "data": {"$type": "string", "$value": 1}, "valid": false},
+            {"description": "null string", "data": {"$type": "string", "$value": null}, "valid": false},
+            {"description": "fraction for an integer", "data": {"$type": "int32", "$value": 1.5}, "valid": false},
+            {"description": "integer out of range", "data": {"$type": "uint8", "$value": 256}, "valid": false},
+            {"description": "single out of range", "data": {"$type": "single", "$value": 1e+39}, "valid": false},
+            {"description": "scalar for an array", "data": {"$type": "double[]", "$value": 1.5}, "valid": false},
+            {"description": "array for a scalar", "data": {"$type": "double", "$value": [1.5]}, "valid": false},
+            {"description": "null array", "data": {"$type": "double[]", "$value": null}, "valid": false},
+            {"description": "array element of the wrong type", "data": {"$type": "uint8[4]", "$value": [1, 2, 3, "4"]}, "valid": false},
+            {"description": "array element in an envelope", "data": {"$type": "double[]", "$value": [{"$value": 1}]}, "valid": false},
+            {"description": "flat array for a multidimensional array", "data": {"$type": "double[*]", "$value": [1, 2]}, "valid": false},
+            {"description": "multidimensional array element of the wrong type", "data": {"$type": "bool[2,2]", "$value": {"dims": [2, 2], "array": [1, 0, 0, 1]}}, "valid": false},
+            {"description": "multidimensional array for an array", "data": {"$type": "double[]", "$value": {"dims": [2], "array": [1, 2]}}, "valid": false},
+            {"description": "object for a list", "data": {"$type": "double{list}", "$value": {"0": 1}}, "valid": false},
+            {"description": "array for a map", "data": {"$type": "double{int32}", "$value": [1]}, "valid": false},
+            {"description": "bad key in a map with int32 keys", "data": {"$type": "double{int32}", "$value": {"a": 1}}, "valid": false},
+            {"description": "unescaped key in a map with string keys", "data": {"$type": "double{string}", "$value": {"%rate": 1}}, "valid": false},
+            {"description": "list of varvalue", "data": {"$type": "varvalue{list}", "$value": [null, {"$type": "double", "$value": 1}]}, "valid": true},
+            {"description": "list of varvalue with an item that is not a varvalue", "data": {"$type": "varvalue{list}", "$value": [1]}, "valid": false},
+            {"description": "map of varvalue with a bad value", "data": {"$type": "varvalue{string}", "$value": {"a": {"$type": "double", "$value": "x"}}}, "valid": false}
+        ]
+    },
+    {
+        "description": "reserved names",
+        "tests": [
+            {"description": "metadata", "data": {"$type": "double", "$value": 1.5, "$units": "s", "$comment": "x", "$robotraconteur": 1, "$Ref": 2}, "valid": true},
+            {"description": "$robotraconteur-robdef", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-robdef": []}, "valid": true},
+            {"description": "misspelled $robotraconteur-robdef", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-robdefs": []}, "valid": false},
+            {"description": "unknown $robotraconteur- name", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-units": "s"}, "valid": false},
+            {"description": "$ref", "data": {"$type": "double", "$value": 1.5, "$ref": "#/x"}, "valid": false},
+            {"description": "$id", "data": {"$type": "double", "$value": 1.5, "$id": "x"}, "valid": false}
+        ]
     }
 ]

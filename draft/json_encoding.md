@@ -81,6 +81,16 @@ It may also contain:
 
 An envelope must not directly hold another envelope: `$value` must not be an object with a property name starting with `$`. Envelopes may appear deeper inside `$value`, such as in list items or structure fields.
 
+A value may be written as an envelope where it is:
+
+* The document root, which is always an envelope.
+* A field of a structure, pod, or namedarray.
+* An item of a list, or a value of a map.
+* The `array` of a multidimensional array.
+* A `varvalue`, which is always an envelope unless it is null.
+
+The elements of an array are always in plain form, including the elements of pod and namedarray arrays. Readers must reject an envelope in any other place.
+
 The following are equivalent ways to write a `double` field:
 
 ```json
@@ -92,7 +102,12 @@ The following are equivalent ways to write a `double` field:
 
 ### Metadata
 
-Every property of an envelope other than `$type`, `$value`, and `$b64value` is metadata, except `$schema` and `$robotraconteur-robdef`, which belong to the document root. Metadata may hold any JSON value. Readers must ignore metadata they do not recognize. Names starting with `$robotraconteur-` are reserved for this standard.
+Every property of an envelope other than `$type`, `$value`, and `$b64value` is metadata, except `$schema` and `$robotraconteur-robdef`, which belong to the document root. Metadata may hold any JSON value. Readers must ignore metadata they do not recognize.
+
+Two rules apply to metadata names:
+
+* Names starting with `$robotraconteur-` are reserved for this standard. Writers must not use a name with this prefix that the standard does not define. The schema for a version rejects the names that the version does not define, which also catches a misspelled `$robotraconteur-robdef`. Readers ignore them as they do any other metadata, so that a reader can read a document of a newer minor version.
+* Metadata must not be named `$ref` or `$id`. JSON tools treat these as a reference and an identifier, and may replace or move an object that has them. Writers must not write them, and the schema rejects them.
 
 Metadata exists only in JSON. Robot Raconteur values have no metadata, so it is lost when a value is converted to a Robot Raconteur value, such as when it is passed to a function call.
 
@@ -326,9 +341,34 @@ Readers must decode the value with the type given by the root `$type` and the se
 
 ## JSON Schema
 
-[robotraconteur.schema.json](robotraconteur.schema.json), with `$id` `https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json`, validates the structure of a document: the root envelope, type strings, envelopes, and the messages of the [JSON Message Profile](json_messages.md) in full. Since a value's plain form depends on its type, it does not check that values match their types. Its patterns use only regular expression features that common engines share, with no lookahead, and with ASCII character classes written out instead of `\w` and `\s`, which match Unicode characters in some engines. Where an envelope states a `$type` that is a string or a container, it rejects `$b64value`. Its `$defs` give a building block for each kind of value, such as `double`, `int64`, `multidimarray`, `structure`, `pod`, `namedarray`, `enumValue`, `mapString`, and `varvalue`. `structure` accepts null, and `pod` and `namedarray` do not. `envelope` is an envelope anywhere other than the root, where `$schema` and `$robotraconteur-robdef` are not allowed.
+[robotraconteur.schema.json](robotraconteur.schema.json), with `$id` `https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json`, validates the structure of a document: the root envelope, type strings, envelopes, and the messages of the [JSON Message Profile](json_messages.md) in full. Where an envelope states a `$type`, which the root and every `varvalue` do, it checks `$value` against the type as far as the name of the type allows: strings, numbers, arrays and multidimensional arrays of numbers are checked in full, apart from array lengths and dimensions, and a list or map is checked to be an array or an object with valid keys. The items of a list or map of `varvalue` are checked as `varvalue`s. Values of named types, and the items of other lists and maps, depend on service definitions, so it does not check them. Its patterns use only regular expression features that common engines share, with no lookahead, and with ASCII character classes written out instead of `\w` and `\s`, which match Unicode characters in some engines. Where an envelope states a `$type` that is a string or a container, it rejects `$b64value`. ### Generated Schemas
 
-A schema for the values of a specific type can be generated from service definitions, using these building blocks. For a value of type T, it accepts the plain form of T, or an `envelope` whose `$value` is the plain form of T and whose `$type`, if present, is T.
+A schema for the documents of a specific type can be generated from service definitions. Unlike the schema of this standard, it checks every value against its type. It refers to these definitions in the `$defs` of the schema, which are kept for every version with the same major version:
+
+| Definition | Use |
+| --- | --- |
+| `double`, `single`, `int8` to `uint64`, `bool`, `string`, `cdouble`, `csingle` | The plain form of a primitive |
+| `array` | An array. The generated schema adds `items`, and `minItems` and `maxItems` for a fixed or maximum length |
+| `multidimarray` | A multidimensional array. The generated schema adds the form of `array`, and a `const` for `dims` when they are fixed |
+| `structure`, `pod`, `namedarray` | An object of fields. The generated schema adds `properties` and `required`. `structure` accepts null, and `pod` and `namedarray` do not |
+| `enumValue`, `int32` | An enum. The generated schema may also list the names |
+| `list`, `mapInt32`, `mapString` | A container. The generated schema adds `items` or `additionalProperties` |
+| `varvalue` | A `varvalue`. The generated schema may add a check of `$value` for each `$type` that is a named type |
+| `envelope` | An envelope anywhere other than the root |
+| `valueEnvelope` | An `envelope` that must hold `$value`, for types that have no base64 form |
+
+The other definitions, including `envelopeCommon`, `typedValue`, and those of the [JSON Message Profile](json_messages.md), are parts of the schema itself, and may change in a minor version.
+
+A generated schema is built by these rules:
+
+* The schema of the document refers to the schema of this standard as a whole, and adds a `const` for `$type` and the plain form of the type for `$value`.
+* Where a value of type T may be an [envelope](#envelopes), the schema accepts the plain form of T, or an `envelope` whose `$value` is the plain form of T and whose `$type`, if present, is T. It uses `valueEnvelope` where T has no [base64 form](#base64-values).
+* The elements of an array are the plain form of the element type alone.
+* A `varvalue` is the `varvalue` of the schema, which checks values of primitive types. The generated schema adds, for each named type of the service definition of the document's type and of those it imports, that `$value` is the plain form of the type when `$type` names it, and that the items of a list or map of `varvalue` are checked in the same way.
+* The `array` of a multidimensional array is an array of the plain form of the element type, or an `envelope` holding one whose `$type`, if present, is the element type as a variable length array.
+* A fixed size multidimensional field of a pod or namedarray also accepts the flattened array, and in a pod an `envelope` holding it, which may use base64.
+
+[robdef_schema.py](../schema/robdef_schema.py) is a reference implementation of these rules. It writes the schema for the documents of a type, given the service definitions the type uses. [experimental.json_example.Reading.schema.json](../schema/tests/generated/experimental.json_example.Reading.schema.json) is the schema it writes for the structure `Reading` of [experimental.json_example.robdef](../schema/tests/generated/experimental.json_example.robdef), with a document and cases that it accepts and rejects. The directory [schema/tests](../schema/tests) holds cases for the schema of this standard, as JSON files that any implementation can use.
 
 ## Design Notes
 
@@ -336,9 +376,10 @@ A schema for the values of a specific type can be generated from service definit
 * **Messages as a profile.** Every binding needs values, for configuration, logs, and fixtures. JSON messages are mostly for debugging and packet captures, and need flag and header rules that value readers do not, so they are an optional profile rather than part of this standard.
 * **Unknown fields are ignored.** Rejecting them would break every older reader whenever a service definition gains a field. Since every field is required, a misspelled field name is still caught as a missing field.
 * **Enums as names.** Enums were first written as `{ "value": 2, "name": "jog" }`, which is safe if a value is renamed but verbose in configuration files and logs. Writers now write the name alone, which matches how people write enums by hand. A document then depends on the names, so renaming an enum value breaks documents that use the old name. Writers that must survive renames can write the number or the object form, which readers accept.
+* **Reserved metadata names.** Most metadata names are left to applications, but `$ref` and `$id` are not allowed, since tools that resolve JSON references would act on them, and unknown `$robotraconteur-` names are rejected by the schema, since a misspelled name would otherwise be silently ignored. Readers stay lenient, so that minor versions can add names.
 * **Varvalue envelopes.** Earlier tools wrote `varvalue` as `{ "type": ..., "value": ... }`. This standard uses the envelope form, `{ "$type": ..., "$value": ... }`, so that every typed value has the same form.
 
 ## Open Issues
 
 * A packed layout for pods, so that pod arrays may use `$b64value`.
-* A naming convention for metadata, so that tools do not use the same names for different things.
+* A naming convention for metadata, so that tools do not use the same names for different things. Only `$robotraconteur-`, `$ref`, and `$id` are reserved so far.

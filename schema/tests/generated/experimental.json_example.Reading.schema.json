@@ -1,0 +1,959 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "experimental.json_example.Reading",
+    "description": "Robot Raconteur JSON documents of type experimental.json_example.Reading.",
+    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json",
+    "required": [
+        "$value"
+    ],
+    "properties": {
+        "$type": {
+            "const": "experimental.json_example.Reading"
+        },
+        "$value": {
+            "$ref": "#/$defs/experimental.json_example.Reading"
+        }
+    },
+    "$defs": {
+        "experimental.json_example.Mode": {
+            "anyOf": [
+                {
+                    "enum": [
+                        "idle",
+                        "jog",
+                        "halt"
+                    ]
+                },
+                {
+                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/int32"
+                },
+                {
+                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/enumValue",
+                    "type": "object"
+                }
+            ]
+        },
+        "experimental.json_example.Point": {
+            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/namedarray",
+            "properties": {
+                "x": {
+                    "anyOf": [
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "double"
+                                },
+                                "$value": {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "y": {
+                    "anyOf": [
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "double"
+                                },
+                                "$value": {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            "required": [
+                "x",
+                "y"
+            ]
+        },
+        "experimental.json_example.Reading": {
+            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/structure",
+            "properties": {
+                "time": {
+                    "anyOf": [
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "double"
+                                },
+                                "$value": {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "count": {
+                    "anyOf": [
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/int64"
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "int64"
+                                },
+                                "$value": {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/int64"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "label": {
+                    "anyOf": [
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/string"
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "string"
+                                },
+                                "$value": {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/string"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "mode": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/experimental.json_example.Mode"
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "experimental.json_example.Mode"
+                                },
+                                "$value": {
+                                    "$ref": "#/$defs/experimental.json_example.Mode"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "position": {
+                    "anyOf": [
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
+                            "items": {
+                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                            },
+                            "minItems": 3,
+                            "maxItems": 3
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "double[3]"
+                                },
+                                "$value": {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
+                                    "items": {
+                                        "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                    },
+                                    "minItems": 3,
+                                    "maxItems": 3
+                                }
+                            }
+                        }
+                    ]
+                },
+                "image": {
+                    "anyOf": [
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
+                            "items": {
+                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/uint8"
+                            }
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "uint8[]"
+                                },
+                                "$value": {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
+                                    "items": {
+                                        "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/uint8"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                "matrix": {
+                    "anyOf": [
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/multidimarray",
+                            "properties": {
+                                "array": {
+                                    "anyOf": [
+                                        {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                            }
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "const": "double[]"
+                                                },
+                                                "$value": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "double[*]"
+                                },
+                                "$value": {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/multidimarray",
+                                    "properties": {
+                                        "array": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                                    }
+                                                },
+                                                {
+                                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                                    "properties": {
+                                                        "$type": {
+                                                            "const": "double[]"
+                                                        },
+                                                        "$value": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                "origin": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/experimental.json_example.Point"
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "experimental.json_example.Point"
+                                },
+                                "$value": {
+                                    "$ref": "#/$defs/experimental.json_example.Point"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "path": {
+                    "anyOf": [
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
+                            "items": {
+                                "$ref": "#/$defs/experimental.json_example.Point"
+                            }
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "experimental.json_example.Point[]"
+                                },
+                                "$value": {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
+                                    "items": {
+                                        "$ref": "#/$defs/experimental.json_example.Point"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                "sample": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/experimental.json_example.Sample"
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "experimental.json_example.Sample"
+                                },
+                                "$value": {
+                                    "$ref": "#/$defs/experimental.json_example.Sample"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "samples": {
+                    "anyOf": [
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
+                            "items": {
+                                "$ref": "#/$defs/experimental.json_example.Sample"
+                            }
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "experimental.json_example.Sample[]"
+                                },
+                                "$value": {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
+                                    "items": {
+                                        "$ref": "#/$defs/experimental.json_example.Sample"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                "tags": {
+                    "anyOf": [
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/list",
+                            "items": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/string"
+                                    },
+                                    {
+                                        "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                        "properties": {
+                                            "$type": {
+                                                "const": "string"
+                                            },
+                                            "$value": {
+                                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/string"
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "string{list}"
+                                },
+                                "$value": {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/list",
+                                    "items": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/string"
+                                            },
+                                            {
+                                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                                "properties": {
+                                                    "$type": {
+                                                        "const": "string"
+                                                    },
+                                                    "$value": {
+                                                        "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/string"
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                "params": {
+                    "anyOf": [
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/mapString",
+                            "additionalProperties": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                    },
+                                    {
+                                        "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                        "properties": {
+                                            "$type": {
+                                                "const": "double"
+                                            },
+                                            "$value": {
+                                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                            }
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "double{string}"
+                                },
+                                "$value": {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/mapString",
+                                    "additionalProperties": {
+                                        "anyOf": [
+                                            {
+                                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                            },
+                                            {
+                                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                                "properties": {
+                                                    "$type": {
+                                                        "const": "double"
+                                                    },
+                                                    "$value": {
+                                                        "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                },
+                "next": {
+                    "anyOf": [
+                        {
+                            "$ref": "#/$defs/experimental.json_example.Reading"
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "experimental.json_example.Reading"
+                                },
+                                "$value": {
+                                    "$ref": "#/$defs/experimental.json_example.Reading"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "extra": {
+                    "$ref": "#/$defs/varvalue"
+                }
+            },
+            "required": [
+                "time",
+                "count",
+                "label",
+                "mode",
+                "position",
+                "image",
+                "matrix",
+                "origin",
+                "path",
+                "sample",
+                "samples",
+                "tags",
+                "params",
+                "next",
+                "extra"
+            ]
+        },
+        "experimental.json_example.Sample": {
+            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/pod",
+            "properties": {
+                "channel": {
+                    "anyOf": [
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/uint8"
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "uint8"
+                                },
+                                "$value": {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/uint8"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "range": {
+                    "anyOf": [
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
+                            "items": {
+                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/single"
+                            },
+                            "minItems": 2,
+                            "maxItems": 2
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "single[2]"
+                                },
+                                "$value": {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
+                                    "items": {
+                                        "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/single"
+                                    },
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                }
+                            }
+                        }
+                    ]
+                },
+                "gain": {
+                    "anyOf": [
+                        {
+                            "anyOf": [
+                                {
+                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/multidimarray",
+                                    "properties": {
+                                        "array": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                                    },
+                                                    "minItems": 4,
+                                                    "maxItems": 4
+                                                },
+                                                {
+                                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                                    "properties": {
+                                                        "$type": {
+                                                            "const": "double[]"
+                                                        },
+                                                        "$value": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                                            },
+                                                            "minItems": 4,
+                                                            "maxItems": 4
+                                                        }
+                                                    }
+                                                }
+                                            ]
+                                        },
+                                        "dims": {
+                                            "const": [
+                                                2,
+                                                2
+                                            ]
+                                        }
+                                    }
+                                },
+                                {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                    },
+                                    "minItems": 4,
+                                    "maxItems": 4
+                                }
+                            ]
+                        },
+                        {
+                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                            "properties": {
+                                "$type": {
+                                    "const": "double[2,2]"
+                                },
+                                "$value": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/multidimarray",
+                                            "properties": {
+                                                "array": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                                            },
+                                                            "minItems": 4,
+                                                            "maxItems": 4
+                                                        },
+                                                        {
+                                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                                            "properties": {
+                                                                "$type": {
+                                                                    "const": "double[]"
+                                                                },
+                                                                "$value": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                                                    },
+                                                                    "minItems": 4,
+                                                                    "maxItems": 4
+                                                                }
+                                                            }
+                                                        }
+                                                    ]
+                                                },
+                                                "dims": {
+                                                    "const": [
+                                                        2,
+                                                        2
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/double"
+                                            },
+                                            "minItems": 4,
+                                            "maxItems": 4
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                }
+            },
+            "required": [
+                "channel",
+                "range",
+                "gain"
+            ]
+        },
+        "varvalue": {
+            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/varvalue",
+            "allOf": [
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "const": "varvalue{list}"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "items": {
+                                    "$ref": "#/$defs/varvalue"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "const": "varvalue{int32}"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/varvalue"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "const": "varvalue{string}"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "additionalProperties": {
+                                    "$ref": "#/$defs/varvalue"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "const": "experimental.json_example.Mode"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "$ref": "#/$defs/experimental.json_example.Mode"
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "const": "experimental.json_example.Point"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "$ref": "#/$defs/experimental.json_example.Point"
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "const": "experimental.json_example.Point[]"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
+                                "items": {
+                                    "$ref": "#/$defs/experimental.json_example.Point"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "const": "experimental.json_example.Point[*]"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/multidimarray",
+                                "properties": {
+                                    "array": {
+                                        "anyOf": [
+                                            {
+                                                "type": "array",
+                                                "items": {
+                                                    "$ref": "#/$defs/experimental.json_example.Point"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                                "properties": {
+                                                    "$type": {
+                                                        "const": "experimental.json_example.Point[]"
+                                                    },
+                                                    "$value": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "$ref": "#/$defs/experimental.json_example.Point"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "const": "experimental.json_example.Sample"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "$ref": "#/$defs/experimental.json_example.Sample"
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "const": "experimental.json_example.Sample[]"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
+                                "items": {
+                                    "$ref": "#/$defs/experimental.json_example.Sample"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "const": "experimental.json_example.Sample[*]"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/multidimarray",
+                                "properties": {
+                                    "array": {
+                                        "anyOf": [
+                                            {
+                                                "type": "array",
+                                                "items": {
+                                                    "$ref": "#/$defs/experimental.json_example.Sample"
+                                                }
+                                            },
+                                            {
+                                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                                "properties": {
+                                                    "$type": {
+                                                        "const": "experimental.json_example.Sample[]"
+                                                    },
+                                                    "$value": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "$ref": "#/$defs/experimental.json_example.Sample"
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "const": "experimental.json_example.Reading"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "$ref": "#/$defs/experimental.json_example.Reading"
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+    }
+}

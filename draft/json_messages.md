@@ -87,7 +87,7 @@ A NodeID is a UUID string. Writers use the braced form, such as `{6f1a3c2e-0b4d-
 | `Extended` | base64 | EXTENDED |
 | `Data` | See below | Always present |
 
-An element has a name, as `ElementName` or `ElementNameCode`, or an `ElementNumber`, not both. The envelope with `$b64value` in `Data` may hold metadata, as any envelope may, but not `$value` or `$type`, since `ElementType` gives the type, and not `$schema` or `$robotraconteur-robdef`, which are only allowed at the document root. `ElementType` must be a code that is sent in messages: 0 to 14, 101 to 103, 108 to 111, or 115 to 117. `Data` depends on `ElementType`:
+An element has a name, as `ElementName` or `ElementNameCode`, or an `ElementNumber`, not both. A string and its code, such as `ElementName` and `ElementNameCode`, or `ServicePath` and `ServicePathCode` in an entry, may both be present: the serialization formats have a flag for each, so a message can carry both, and a captured message that does is stored as it is. The envelope with `$b64value` in `Data` may hold metadata, as any envelope may, but not `$value` or `$type`, since `ElementType` gives the type, and not `$schema` or `$robotraconteur-robdef`, which are only allowed at the document root, and its metadata follows the [rules for metadata names](json_encoding.md#metadata). `ElementType` must be a code that is sent in messages: 0 to 14, 101 to 103, 108 to 111, or 115 to 117. `Data` depends on `ElementType`:
 
 | `ElementType` | `Data` |
 | --- | --- |

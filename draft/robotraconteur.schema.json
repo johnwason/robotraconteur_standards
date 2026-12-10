@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json",
     "title": "Robot Raconteur JSON value document",
-    "description": "A Robot Raconteur value encoded as JSON. The document root is a value envelope that gives the fully qualified type of the value. Service definitions needed to decode it may be embedded in \"$robotraconteur-robdef\". Inside the document, a value is written either in its plain form, with its type taken from the service definition, or in an envelope. The plain form depends on the type, so this schema checks the document and the shape of each building block, not that a value matches its type. Schemas generated from service definitions accept, for each value of type T, the plain form of T or an envelope whose \"$value\" is the plain form of T. The optional JSON Message Profile adds envelopes that hold a message, message entry or message element, with \"$type\" set to \"$message\", \"$messageentry\" or \"$messageelement\"; these are checked fully, since message elements state their own types. JSON objects and arrays must not be nested more than 512 deep, object property names must be unique, and integers must be written without a fraction or exponent, so that 1.0 and 1e3 are not integers; JSON Schema cannot check these. Patterns use only regular expression features that common engines share, with no lookahead and with ASCII character classes written out instead of \\w and \\s, which match Unicode characters in some engines, and each string that a pattern anchors at its end also has a \"not\" that rejects a trailing newline, since some engines let \"$\" match before one. Readers may also limit the size of documents, strings and arrays, and report an error when a limit is exceeded.",
+    "description": "A Robot Raconteur value encoded as JSON. The document root is a value envelope that gives the fully qualified type of the value. Service definitions needed to decode it may be embedded in \"$robotraconteur-robdef\". Inside the document, a value is written either in its plain form, with its type taken from the service definition, or in an envelope. The plain form depends on the type, so this schema checks the document and the shape of each building block. Where an envelope states its \"$type\", it also checks \"$value\" as far as the name of the type allows, which is in full for strings, numbers and arrays of numbers, but not for named types or the items of lists and maps. Schemas generated from service definitions accept, for each value of type T, the plain form of T or an envelope whose \"$value\" is the plain form of T. The optional JSON Message Profile adds envelopes that hold a message, message entry or message element, with \"$type\" set to \"$message\", \"$messageentry\" or \"$messageelement\"; these are checked fully, since message elements state their own types. JSON objects and arrays must not be nested more than 512 deep, object property names must be unique, and integers must be written without a fraction or exponent, so that 1.0 and 1e3 are not integers; JSON Schema cannot check these. Patterns use only regular expression features that common engines share, with no lookahead and with ASCII character classes written out instead of \\w and \\s, which match Unicode characters in some engines, and each string that a pattern anchors at its end also has a \"not\" that rejects a trailing newline, since some engines let \"$\" match before one. Readers may also limit the size of documents, strings and arrays, and report an error when a limit is exceeded.",
     "allOf": [{ "$ref": "#/$defs/envelopeCommon" }],
     "required": ["$type"],
     "properties": {
@@ -23,14 +23,23 @@
         },
 
         "envelope": {
-            "description": "An envelope anywhere other than the document root: the rules of \"envelopeCommon\", without \"$schema\" and \"$robotraconteur-robdef\", which are only allowed at the root. Generated schemas use this definition for every value inside a document.",
+            "description": "An envelope anywhere other than the document root: the rules of \"envelopeCommon\", without \"$schema\" and \"$robotraconteur-robdef\", which are only allowed at the root. A value may be an envelope where it is a field of a structure, pod or namedarray, an item of a list, a value of a map, the \"array\" of a multidimensional array, or a varvalue. The elements of an array are always in plain form. Generated schemas use this definition, or \"valueEnvelope\", in those places.",
             "$ref": "#/$defs/envelopeCommon",
             "properties": { "$schema": false, "$robotraconteur-robdef": false }
         },
+        "valueEnvelope": {
+            "description": "An envelope that holds \"$value\", not \"$b64value\". Generated schemas use it for the types that have no base64 form: strings, structures, pods, enums, lists, maps, multidimensional arrays, and the fields inside a namedarray.",
+            "$ref": "#/$defs/envelope",
+            "required": ["$value"]
+        },
         "envelopeCommon": {
-            "description": "The rules shared by the document root and every other envelope. A value with its type and metadata. Any JSON object with a property name starting with \"$\" is an envelope. It holds the value in exactly one of \"$value\" (the plain form) or \"$b64value\" (raw bytes). \"$type\" is optional where the service definition gives the type, and must then name that same type. Every other property starting with \"$\" is metadata, which readers ignore if they do not recognize it. Names starting with \"$robotraconteur-\" are reserved for this standard. An envelope must not directly hold another envelope: \"$value\" is always a plain form, though envelopes may appear deeper inside it, such as list items or struct fields.",
+            "description": "The rules shared by the document root and every other envelope. A value with its type and metadata. Any JSON object with a property name starting with \"$\" is an envelope. It holds the value in exactly one of \"$value\" (the plain form) or \"$b64value\" (raw bytes). \"$type\" is optional where the service definition gives the type, and must then name that same type. Every other property starting with \"$\" is metadata, which readers ignore if they do not recognize it. Names starting with \"$robotraconteur-\" are reserved for this standard, and this schema rejects those that this version does not define. Metadata must not be named \"$ref\" or \"$id\", which JSON tools treat as a reference and an identifier. An envelope must not directly hold another envelope: \"$value\" is always a plain form, though envelopes may appear deeper inside it, such as list items or struct fields.",
             "type": "object",
-            "propertyNames": { "pattern": "^\\$" },
+            "propertyNames": {
+                "pattern": "^\\$",
+                "not": { "enum": ["$ref", "$id"] },
+                "anyOf": [{ "not": { "pattern": "^\\$robotraconteur-" } }, { "const": "$robotraconteur-robdef" }]
+            },
             "properties": {
                 "$type": { "anyOf": [{ "$ref": "#/$defs/typeString" }, { "$ref": "#/$defs/messageTypeName" }] },
                 "$value": {
@@ -45,6 +54,7 @@
                 { "required": ["$b64value"] }
             ],
             "allOf": [
+                { "$ref": "#/$defs/typedValue" },
                 {
                     "description": "\"$b64value\" is only for numbers and namedarrays, so it is not allowed when \"$type\" is a string, a varvalue container, or any list or map. Named types cannot be told apart by name, so a structure, pod or enum with \"$b64value\" is left for readers to reject.",
                     "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^(?:string|varvalue)|\\}$" } } },
@@ -62,6 +72,57 @@
                     "if": { "required": ["$type"], "properties": { "$type": { "const": "$messageelement" } } },
                     "then": { "required": ["$value"], "properties": { "$value": { "$ref": "#/$defs/messageElement" } } }
                 }
+            ]
+        },
+        "typedValue": {
+            "description": "Checks \"$value\" against \"$type\" where the type can be told from its name alone: a string, a number, an array or multidimensional array of numbers, or any list or map. The items of a list or map of varvalue are checked to be varvalues. Other items of lists and maps, and values of named types, are not checked, since they need the service definition. Array lengths and dimensions are not checked. Used by \"envelopeCommon\"; generated schemas do not need it.",
+            "allOf": [
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "string" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/string" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "double" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/double" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^double\\[[0-9]*-?\\]$" } } }, "then": { "properties": { "$value": { "type": "array", "items": { "$ref": "#/$defs/double" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^double\\[(?:\\*|[0-9]+,[0-9,]*)\\]$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/multidimarray", "properties": { "array": { "items": { "$ref": "#/$defs/double" } } } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "single" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/single" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^single\\[[0-9]*-?\\]$" } } }, "then": { "properties": { "$value": { "type": "array", "items": { "$ref": "#/$defs/single" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^single\\[(?:\\*|[0-9]+,[0-9,]*)\\]$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/multidimarray", "properties": { "array": { "items": { "$ref": "#/$defs/single" } } } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "int8" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/int8" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^int8\\[[0-9]*-?\\]$" } } }, "then": { "properties": { "$value": { "type": "array", "items": { "$ref": "#/$defs/int8" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^int8\\[(?:\\*|[0-9]+,[0-9,]*)\\]$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/multidimarray", "properties": { "array": { "items": { "$ref": "#/$defs/int8" } } } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "uint8" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/uint8" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^uint8\\[[0-9]*-?\\]$" } } }, "then": { "properties": { "$value": { "type": "array", "items": { "$ref": "#/$defs/uint8" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^uint8\\[(?:\\*|[0-9]+,[0-9,]*)\\]$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/multidimarray", "properties": { "array": { "items": { "$ref": "#/$defs/uint8" } } } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "int16" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/int16" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^int16\\[[0-9]*-?\\]$" } } }, "then": { "properties": { "$value": { "type": "array", "items": { "$ref": "#/$defs/int16" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^int16\\[(?:\\*|[0-9]+,[0-9,]*)\\]$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/multidimarray", "properties": { "array": { "items": { "$ref": "#/$defs/int16" } } } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "uint16" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/uint16" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^uint16\\[[0-9]*-?\\]$" } } }, "then": { "properties": { "$value": { "type": "array", "items": { "$ref": "#/$defs/uint16" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^uint16\\[(?:\\*|[0-9]+,[0-9,]*)\\]$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/multidimarray", "properties": { "array": { "items": { "$ref": "#/$defs/uint16" } } } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "int32" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/int32" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^int32\\[[0-9]*-?\\]$" } } }, "then": { "properties": { "$value": { "type": "array", "items": { "$ref": "#/$defs/int32" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^int32\\[(?:\\*|[0-9]+,[0-9,]*)\\]$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/multidimarray", "properties": { "array": { "items": { "$ref": "#/$defs/int32" } } } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "uint32" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/uint32" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^uint32\\[[0-9]*-?\\]$" } } }, "then": { "properties": { "$value": { "type": "array", "items": { "$ref": "#/$defs/uint32" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^uint32\\[(?:\\*|[0-9]+,[0-9,]*)\\]$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/multidimarray", "properties": { "array": { "items": { "$ref": "#/$defs/uint32" } } } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "int64" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/int64" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^int64\\[[0-9]*-?\\]$" } } }, "then": { "properties": { "$value": { "type": "array", "items": { "$ref": "#/$defs/int64" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^int64\\[(?:\\*|[0-9]+,[0-9,]*)\\]$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/multidimarray", "properties": { "array": { "items": { "$ref": "#/$defs/int64" } } } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "uint64" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/uint64" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^uint64\\[[0-9]*-?\\]$" } } }, "then": { "properties": { "$value": { "type": "array", "items": { "$ref": "#/$defs/uint64" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^uint64\\[(?:\\*|[0-9]+,[0-9,]*)\\]$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/multidimarray", "properties": { "array": { "items": { "$ref": "#/$defs/uint64" } } } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "cdouble" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/cdouble" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^cdouble\\[[0-9]*-?\\]$" } } }, "then": { "properties": { "$value": { "type": "array", "items": { "$ref": "#/$defs/cdouble" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^cdouble\\[(?:\\*|[0-9]+,[0-9,]*)\\]$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/multidimarray", "properties": { "array": { "items": { "$ref": "#/$defs/cdouble" } } } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "csingle" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/csingle" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^csingle\\[[0-9]*-?\\]$" } } }, "then": { "properties": { "$value": { "type": "array", "items": { "$ref": "#/$defs/csingle" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^csingle\\[(?:\\*|[0-9]+,[0-9,]*)\\]$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/multidimarray", "properties": { "array": { "items": { "$ref": "#/$defs/csingle" } } } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "bool" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/bool" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^bool\\[[0-9]*-?\\]$" } } }, "then": { "properties": { "$value": { "type": "array", "items": { "$ref": "#/$defs/bool" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^bool\\[(?:\\*|[0-9]+,[0-9,]*)\\]$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/multidimarray", "properties": { "array": { "items": { "$ref": "#/$defs/bool" } } } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "\\{list\\}$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/list" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "\\{int32\\}$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/mapInt32" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "pattern": "\\{string\\}$" } } }, "then": { "properties": { "$value": { "$ref": "#/$defs/mapString" } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "varvalue{list}" } } }, "then": { "properties": { "$value": { "items": { "$ref": "#/$defs/varvalue" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "varvalue{int32}" } } }, "then": { "properties": { "$value": { "additionalProperties": { "$ref": "#/$defs/varvalue" } } } } },
+                { "if": { "required": ["$type"], "properties": { "$type": { "const": "varvalue{string}" } } }, "then": { "properties": { "$value": { "additionalProperties": { "$ref": "#/$defs/varvalue" } } } } }
             ]
         },
         "messageTypeName": {
@@ -315,10 +376,10 @@
             "anyOf": [{ "type": "array" }, { "$ref": "#/$defs/elementData/$defs/b64" }],
             "$defs": {
                 "b64": {
-                    "description": "An envelope with \"$b64value\". It may hold metadata, as any envelope may, but not \"$value\" or \"$type\", since ElementType gives the type, and not \"$schema\" or \"$robotraconteur-robdef\", which are only allowed at the document root.",
+                    "description": "An envelope with \"$b64value\". It may hold metadata, as any envelope may, but not \"$value\" or \"$type\", since ElementType gives the type, and not \"$schema\" or \"$robotraconteur-robdef\", which are only allowed at the document root. As in any envelope, metadata must not be named \"$ref\" or \"$id\", or start with \"$robotraconteur-\".",
                     "type": "object",
                     "required": ["$b64value"],
-                    "propertyNames": { "pattern": "^\\$", "not": { "enum": ["$value", "$type", "$schema", "$robotraconteur-robdef"] } },
+                    "propertyNames": { "pattern": "^\\$", "not": { "anyOf": [{ "enum": ["$value", "$type", "$schema", "$ref", "$id"] }, { "pattern": "^\\$robotraconteur-" }] } },
                     "properties": { "$b64value": { "$ref": "#/$defs/b64value" } }
                 },
                 "double": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/double" } }, { "$ref": "#/$defs/elementData/$defs/b64" }] },

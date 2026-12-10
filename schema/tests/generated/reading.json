@@ -1,0 +1,104 @@
+{
+  "$schema": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json",
+  "$type": "experimental.json_example.Reading",
+  "$value": {
+    "time": 1.5,
+    "count": "9007199254740993",
+    "label": "first",
+    "mode": "jog",
+    "position": [
+      0.1,
+      0.2,
+      0.3
+    ],
+    "image": [
+      0,
+      128,
+      255
+    ],
+    "matrix": {
+      "dims": [
+        2,
+        3
+      ],
+      "array": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "origin": {
+      "x": 0,
+      "y": 0
+    },
+    "path": [
+      {
+        "x": 0,
+        "y": 0
+      },
+      {
+        "x": 1,
+        "y": 2
+      }
+    ],
+    "sample": {
+      "channel": 3,
+      "range": [
+        0.5,
+        10
+      ],
+      "gain": {
+        "dims": [
+          2,
+          2
+        ],
+        "array": [
+          1,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "samples": [
+      {
+        "channel": 3,
+        "range": [
+          0.5,
+          10
+        ],
+        "gain": {
+          "dims": [
+            2,
+            2
+          ],
+          "array": [
+            1,
+            0,
+            0,
+            1
+          ]
+        }
+      }
+    ],
+    "tags": [
+      "a",
+      "b"
+    ],
+    "params": {
+      "rate": 10,
+      "%24units": 1
+    },
+    "next": null,
+    "extra": {
+      "$type": "double[]",
+      "$value": [
+        1,
+        2
+      ]
+    }
+  }
+}

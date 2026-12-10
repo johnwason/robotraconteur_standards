@@ -13,19 +13,39 @@ A group without "def" is checked against the whole schema, as a document. A
 group with "def" is checked against that definition in "$defs", which may be
 a path such as "elementData/$defs/double".
 
+The directory "generated" holds a schema that schema/robdef_schema.py
+generates for one type, by the rules of "Generated Schemas" in
+draft/json_encoding.md. Its cases are changes to the document
+reading.json: "path" gives the place, as a list of property names and array
+indexes, and "value" the new value, or "remove" is true.
+
 The cases check what the schema accepts. A reader checks more than the schema
 can: see "Readers and Writers" in draft/json_encoding.md.
+
+Set ROBOTRACONTEUR_DIR to a checkout of robotraconteur/robotraconteur to also
+generate a schema for every value type of its test service definitions, and
+RR_STANDARD_ROBDEF_DIR to a checkout of
+robotraconteur/robotraconteur_standard_robdef to do the same for the standard
+service definitions.
 """
 
+import copy
 import json
+import os
 import re
+import sys
 from pathlib import Path
 
 import pytest
 from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent.parent
+sys.path.insert(0, str(HERE.parent))
+
+import robdef_schema  # noqa: E402
+
 DRAFT = REPO_ROOT / "draft"
 SCHEMA_PATH = DRAFT / "robotraconteur.schema.json"
 SCHEMA = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
@@ -131,3 +151,168 @@ def test_spec_document(data):
     errors = list(Draft202012Validator(SCHEMA).iter_errors(data))
     assert not errors, errors[0].message
     assert data["$schema"] == SCHEMA_URI
+
+
+# ---------------------------------------------------------------------------
+# A schema generated for a type
+# ---------------------------------------------------------------------------
+
+GENERATED = HERE / "generated"
+READING_SCHEMA = json.loads((GENERATED / "experimental.json_example.Reading.schema.json").read_text(encoding="utf-8"))
+READING = json.loads((GENERATED / "reading.json").read_text(encoding="utf-8"))
+READING_CASES = json.loads((GENERATED / "cases.json").read_text(encoding="utf-8"))
+
+
+def _reading_validator():
+    Draft202012Validator.check_schema(READING_SCHEMA)
+    registry = Registry().with_resource(SCHEMA_URI, Resource.from_contents(SCHEMA))
+    return Draft202012Validator(READING_SCHEMA, registry=registry)
+
+
+def _apply(case):
+    data = copy.deepcopy(READING)
+    if case.get("unchanged"):
+        return data
+    path = case["path"]
+    if not path:
+        return case["value"]
+    parent = data
+    for key in path[:-1]:
+        parent = parent[key]
+    if case.get("remove"):
+        del parent[path[-1]]
+    else:
+        parent[path[-1]] = case["value"]
+    return data
+
+
+def test_generated_document_is_a_document():
+    """A document of a generated schema is also a document of the schema."""
+    assert not list(Draft202012Validator(SCHEMA).iter_errors(READING))
+
+
+@pytest.mark.parametrize("case", [pytest.param(c, id=c["description"]) for c in READING_CASES])
+def test_generated_case(case):
+    errors = list(_reading_validator().iter_errors(_apply(case)))
+    if case["valid"]:
+        assert not errors, errors[0].message
+    else:
+        assert errors, "expected the generated schema to reject this value"
+
+
+def test_generated_schema_is_current():
+    """The schema in the repository is what the generator writes."""
+    robdef = (GENERATED / "experimental.json_example.robdef").read_text(encoding="utf-8")
+    assert robdef_schema.generate([robdef], "experimental.json_example.Reading") == READING_SCHEMA
+
+
+def test_generator_uses_this_schema():
+    assert robdef_schema.BASE_URI == SCHEMA_URI
+
+
+def _referenced_definitions(node):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "$ref" and isinstance(value, str) and value.startswith(SCHEMA_URI + "#/$defs/"):
+                yield value[len(SCHEMA_URI + "#/$defs/"):]
+            else:
+                yield from _referenced_definitions(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from _referenced_definitions(value)
+
+
+# The definitions that generated schemas may refer to: the table of
+# "Generated Schemas" in draft/json_encoding.md
+PUBLIC_DEFINITIONS = {
+    "double", "single", "int8", "uint8", "int16", "uint16", "int32", "uint32", "int64", "uint64",
+    "bool", "string", "cdouble", "csingle", "array", "multidimarray", "structure", "pod", "namedarray",
+    "enumValue", "list", "mapInt32", "mapString", "varvalue", "envelope", "valueEnvelope",
+}  # fmt: skip
+
+
+def test_public_definitions_exist():
+    assert PUBLIC_DEFINITIONS <= set(SCHEMA["$defs"])
+    spec = (DRAFT / "json_encoding.md").read_text(encoding="utf-8")
+    table = spec[spec.index("### Generated Schemas"):]
+    for name in PUBLIC_DEFINITIONS - {"uint8", "int16", "uint16", "uint32", "int64"}:
+        assert "`" + name + "`" in table, name
+
+
+def test_generated_schema_uses_public_definitions():
+    assert set(_referenced_definitions(READING_SCHEMA)) <= PUBLIC_DEFINITIONS
+
+
+TYPE_CASES = [
+    ("double", 1.5, "a"),
+    ("double[3]", [1, 2, 3], [1, 2]),
+    ("double[3-]", [1], [1, 2, 3, 4]),
+    ("double[2,]", {"dims": [2], "array": [1, 2]}, {"dims": [3], "array": [1, 2, 3]}),
+    ("double[2,2]", {"dims": [2, 2], "array": [1, 2, 3, 4]}, [1, 2, 3, 4]),
+    ("uint8[]{list}", [[1], []], [[256]]),
+    ("varvalue{string}", {"a": None, "b": {"$type": "string", "$value": "c"}}, {"a": 1}),
+    ("experimental.json_example.Mode", "halt", "stop"),
+    ("experimental.json_example.Point[*]", {"dims": [1], "array": [{"x": 0, "y": 0}]}, {"dims": [1], "array": [{"x": 0}]}),
+    ("experimental.json_example.Sample{int32}", {"1": {"channel": 1, "range": [0, 1], "gain": [1, 0, 0, 1]}}, {"1": None}),
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("type_text,good,bad", TYPE_CASES, ids=[c[0] for c in TYPE_CASES])
+def test_generated_for_type(type_text, good, bad):
+    """Schemas can be generated for any type string, not only named types."""
+    robdef = (GENERATED / "experimental.json_example.robdef").read_text(encoding="utf-8")
+    schema = robdef_schema.generate([robdef], type_text)
+    Draft202012Validator.check_schema(schema)
+    assert set(_referenced_definitions(schema)) <= PUBLIC_DEFINITIONS
+    registry = Registry().with_resource(SCHEMA_URI, Resource.from_contents(SCHEMA))
+    validator = Draft202012Validator(schema, registry=registry)
+    assert not list(validator.iter_errors({"$type": type_text, "$value": good}))
+    assert list(validator.iter_errors({"$type": type_text, "$value": bad}))
+    assert list(validator.iter_errors({"$type": "int8", "$value": 1}))
+
+
+# ---------------------------------------------------------------------------
+# The test service definitions of the reference implementation
+# ---------------------------------------------------------------------------
+
+RR_DIR = os.environ.get("ROBOTRACONTEUR_DIR")
+
+
+@pytest.mark.skipif(RR_DIR is None, reason="ROBOTRACONTEUR_DIR not set")
+def test_robotraconteur_test_types():
+    """Every value type of the test service definitions can be given a schema."""
+    paths = sorted((Path(RR_DIR) / "test" / "robdef").glob("*.robdef"))
+    assert paths, f"no .robdef files under {RR_DIR}/test/robdef"
+    texts = [p.read_text(encoding="utf-8") for p in paths]
+    names = robdef_schema.Types(texts).names()
+    assert len(names) >= 15
+    for name in names:
+        for suffix in ("", "{list}", "{int32}", "{string}"):
+            schema = robdef_schema.generate(texts, name + suffix)
+            Draft202012Validator.check_schema(schema)
+            assert set(_referenced_definitions(schema)) <= PUBLIC_DEFINITIONS
+
+
+STANDARD_DIR = os.environ.get("RR_STANDARD_ROBDEF_DIR")
+
+
+@pytest.mark.skipif(STANDARD_DIR is None, reason="RR_STANDARD_ROBDEF_DIR not set")
+def test_standard_robdef_types():
+    """Every value type of the standard service definitions can be given a schema."""
+    paths = sorted(Path(STANDARD_DIR).rglob("*.robdef"))
+    assert paths, f"no .robdef files under {STANDARD_DIR}"
+    texts = [p.read_text(encoding="utf-8") for p in paths]
+    names = robdef_schema.Types(texts).names()
+    assert len(names) >= 300
+    checked_services = set()
+    for name in names:
+        schema = robdef_schema.generate(texts, name)
+        assert set(_referenced_definitions(schema)) <= PUBLIC_DEFINITIONS
+        # A schema with a varvalue holds every type of its service definition and
+        # imports, and is slow to check: check one of them for each service definition
+        service = name.rpartition(".")[0]
+        if "varvalue" in schema.get("$defs", {}):
+            if service in checked_services:
+                continue
+            checked_services.add(service)
+        Draft202012Validator.check_schema(schema)

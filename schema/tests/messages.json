@@ -40,7 +40,8 @@
             {"description": "EntryType as a name", "data": {"EntryType": "FunctionCallReq", "Elements": []}, "valid": false},
             {"description": "Error above uint16", "data": {"EntryType": 1, "Error": 65536, "Elements": []}, "valid": false},
             {"description": "unknown property", "data": {"EntryType": 1, "Elements": [], "EntrySize": 10}, "valid": false},
-            {"description": "element that is not an element", "data": {"EntryType": 1, "Elements": [1]}, "valid": false}
+            {"description": "element that is not an element", "data": {"EntryType": 1, "Elements": [1]}, "valid": false},
+            {"description": "strings and codes together", "data": {"EntryType": 1, "ServicePath": "a", "ServicePathCode": 3, "MemberName": "b", "MemberNameCode": 4, "Elements": []}, "valid": true}
         ]
     },
     {
@@ -60,7 +61,9 @@
             {"description": "type code that is never sent, 112", "data": {"ElementType": 112, "Data": [1]}, "valid": false},
             {"description": "unknown type code", "data": {"ElementType": 15, "Data": []}, "valid": false},
             {"description": "type as a name", "data": {"ElementType": "double", "Data": [1]}, "valid": false},
-            {"description": "unknown property", "data": {"ElementType": 0, "Data": null, "ElementSize": 4}, "valid": false}
+            {"description": "unknown property", "data": {"ElementType": 0, "Data": null, "ElementSize": 4}, "valid": false},
+            {"description": "name and name code", "data": {"ElementName": "a", "ElementNameCode": 5, "ElementType": 0, "Data": null}, "valid": true},
+            {"description": "type name and type name code", "data": {"ElementType": 101, "ElementTypeName": "a.B", "ElementTypeNameCode": 5, "Data": []}, "valid": true}
         ]
     },
     {
@@ -91,7 +94,9 @@
             {"description": "base64 with $schema", "data": {"ElementType": 1, "Data": {"$schema": "x", "$b64value": "AAAA"}}, "valid": false},
             {"description": "nested data that is not elements", "data": {"ElementType": 101, "Data": [1.5]}, "valid": false},
             {"description": "nested data as null", "data": {"ElementType": 101, "Data": null}, "valid": false},
-            {"description": "bad element deep inside", "data": {"ElementType": 101, "Data": [{"ElementType": 108, "Data": [{"ElementType": 4, "Data": [-1]}]}]}, "valid": false}
+            {"description": "bad element deep inside", "data": {"ElementType": 101, "Data": [{"ElementType": 108, "Data": [{"ElementType": 4, "Data": [-1]}]}]}, "valid": false},
+            {"description": "base64 with $ref", "data": {"ElementType": 1, "Data": {"$ref": "x", "$b64value": "AAAA"}}, "valid": false},
+            {"description": "base64 with a $robotraconteur- name", "data": {"ElementType": 1, "Data": {"$robotraconteur-x": 1, "$b64value": "AAAA"}}, "valid": false}
         ]
     }
 ]
