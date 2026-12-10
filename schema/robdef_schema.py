@@ -6,7 +6,10 @@ draft/json_encoding.md. Given service definitions and a type, it writes a
 schema that refers to the definitions of draft/robotraconteur.schema.json and
 checks every value against its type. A varvalue is checked where its type is
 a named type of the service definition of the document's type, or of one that
-it imports.
+it imports, including arrays and containers of that type. Where the type of
+the document has no named type, such as "varvalue{list}", every service
+definition given is used. A varvalue of a type from any other service
+definition is checked only as far as the schema of the standard checks it.
 
     robdef_schema.py --type experimental.json_example.Reading a.robdef b.robdef
 
@@ -30,7 +33,16 @@ NUMBERS = (
 )
 PRIMITIVES = NUMBERS + ["string", "varvalue"]
 
-_TYPE_RE = re.compile(r"^([a-zA-Z][a-zA-Z0-9_.]*)(?:\[([0-9,*-]*)\])?(?:\{(list|int32|string)\})?$")
+# A VALUE_TYPE of the service definition grammar. Used with fullmatch().
+_TYPE_RE = re.compile(
+    r"([a-zA-Z][a-zA-Z0-9_.]*)"
+    r"(?:\[((?:[1-9][0-9]*[-,]?|\*|[1-9][0-9]*(?:,[1-9][0-9]*)+)?)\])?"
+    r"(?:\{(list|int32|string)\})?"
+)
+
+# The "$type" of an array and of a multidimensional array, after the name of the element type
+_ARRAY_SUFFIX = r"\[[0-9]*-?\]"
+_MULTIDIM_SUFFIX = r"\[(?:\*|[0-9]+,[0-9,]*)\]"
 
 
 class SchemaError(Exception):
@@ -58,7 +70,8 @@ def _statements(text):
         if pending is None and line.strip().startswith("#"):
             continue
         if pending is not None:
-            line = pending + " " + line
+            # The backslash and the line ending are removed, and nothing is put in their place
+            line = pending + line
             pending = None
         if line.endswith("\\"):
             pending = line[:-1]
@@ -69,6 +82,13 @@ def _statements(text):
 
 
 def parse_robdef(text):
+    try:
+        return _parse_robdef(text)
+    except IndexError:
+        raise SchemaError("a statement of a service definition is incomplete") from None
+
+
+def _parse_robdef(text):
     lines = _statements(text)
     if not lines or lines[0].split()[0] != "service" or len(lines[0].split()) != 2:
         raise SchemaError("a service definition must start with a service statement")
@@ -148,7 +168,7 @@ class Type:
     """A parsed type. `array` is None, "array" or "multidim"."""
 
     def __init__(self, text, types, service=None):
-        m = _TYPE_RE.match(text)
+        m = _TYPE_RE.fullmatch(text)
         if not m:
             raise SchemaError(f'invalid type "{text}"')
         base, dims, self.container = m.groups()
@@ -172,6 +192,8 @@ class Type:
             if dims:
                 self.fixed = not dims.endswith("-")
                 self.length = int(dims.rstrip("-"))
+        if self.array and self.kind in ("string", "varvalue", "struct", "enum"):
+            raise SchemaError(f'invalid type "{text}": {self.kind} types cannot be arrays')
 
     def text(self, container=True):
         return self.base + self.suffix + ("{" + self.container + "}" if container and self.container else "")
@@ -188,6 +210,11 @@ class Type:
 
 def _base(name):
     return {"$ref": BASE_URI + "#/$defs/" + name}
+
+
+def _pattern(name):
+    """A regular expression that matches a type or service definition name."""
+    return name.replace(".", r"\.")
 
 
 class Generator:
@@ -208,7 +235,7 @@ class Generator:
         if context == "pod" and t.dims is not None and t.kind != "pod":
             b64 = True  # the flattened array of a fixed size multidimensional field
         if context == "namedarray":
-            b64 = False  # a namedarray is written in base64 as a whole
+            b64 = False  # a namedarray is written in base64 as a whole, not field by field
         return self._either(plain, t.text(), b64)
 
     @staticmethod
@@ -249,8 +276,9 @@ class Generator:
             count *= n
         inner.update(minItems=count, maxItems=count)
         schema["properties"]["dims"] = {"const": t.dims}
-        if context in ("pod", "namedarray"):
-            # A fixed size multidimensional field may be the flattened array alone
+        if context == "pod":
+            # A fixed size multidimensional field of a pod may be the flattened array alone.
+            # Fields of a namedarray cannot be multidimensional.
             return {"anyOf": [schema, inner]}
         return schema
 
@@ -293,22 +321,55 @@ class Generator:
         schema = self.defs["varvalue"] = dict(_base("varvalue"))
         rules = schema["allOf"] = []
 
-        def rule(type_text, value):
-            rules.append(
-                {
-                    "if": {"required": ["$type"], "properties": {"$type": {"const": type_text}}},
-                    "then": {"properties": {"$value": value}},
-                }
-            )
+        def rule(type_test, then):
+            rules.append({"if": {"required": ["$type"], "properties": {"$type": type_test}}, "then": then})
 
-        rule("varvalue{list}", {"items": ref})
-        rule("varvalue{int32}", {"additionalProperties": ref})
-        rule("varvalue{string}", {"additionalProperties": ref})
-        for name in self.types.names(self.services):
-            arrays = self.types.lookup(name)[1] in ("pod", "namedarray")
-            for text in [name] + ([name + "[]", name + "[*]"] if arrays else []):
-                rule(text, self.plain(Type(text, self.types)))
+        rule({"const": "varvalue{list}"}, {"properties": {"$value": {"items": ref}}})
+        rule({"const": "varvalue{int32}"}, {"properties": {"$value": {"additionalProperties": ref}}})
+        rule({"const": "varvalue{string}"}, {"properties": {"$value": {"additionalProperties": ref}}})
+        for service in self.services:
+            names = self.types.names([service])
+            # A type of this service definition must be one that it defines
+            known = "|".join(_pattern(n) for n in names)
+            rule(
+                {"pattern": "^" + _pattern(service) + r"\.[a-zA-Z0-9_]+(?:[\[{]|$)"},
+                {"properties": {"$type": {"pattern": "^(?:" + known + r")(?:[\[{]|$)"} if names else False}},
+            )
+            for name in names:
+                self._varvalue_rules(name, rule)
         return ref
+
+    def _varvalue_rules(self, name, rule):
+        """The rules for a varvalue whose type is a named type, or an array or container of it."""
+        kind = self.types.lookup(name)[1]
+        self._define(name)
+        element = {"$ref": "#/$defs/" + name}
+        # The forms of the type: the end of its "$type", its plain form, and whether it has a base64 form
+        forms = [("", element, kind == "namedarray")]
+        if kind in ("pod", "namedarray"):
+            array = {"type": "array", "items": element}
+            multidim = dict(_base("multidimarray"))
+            multidim["properties"] = {"array": self._either(array, name + "[]", kind != "pod")}
+            forms.append((_ARRAY_SUFFIX, array, kind == "namedarray"))
+            forms.append((_MULTIDIM_SUFFIX, multidim, False))
+        else:
+            # Structures and enums cannot be arrays
+            rule({"pattern": "^" + _pattern(name) + r"\["}, {"properties": {"$type": False}})
+        for suffix, plain, b64 in forms:
+            type_pattern = "^" + _pattern(name) + suffix
+            then = {"properties": {"$value": plain}}
+            if not b64:
+                then["required"] = ["$value"]
+            rule({"pattern": type_pattern + "$"}, then)
+            # The items of a list or map may be envelopes
+            envelope = dict(_base("envelope" if b64 else "valueEnvelope"))
+            envelope["properties"] = {"$type": {"pattern": type_pattern + "$"}, "$value": plain}
+            item = {"anyOf": [plain, envelope]}
+            rule({"pattern": type_pattern + r"\{list\}$"}, {"properties": {"$value": {"items": item}}})
+            rule(
+                {"pattern": type_pattern + r"\{(?:int32|string)\}$"},
+                {"properties": {"$value": {"additionalProperties": item}}},
+            )
 
     # The schema of a document
 
@@ -318,6 +379,8 @@ class Generator:
             raise SchemaError('"varvalue" is not a concrete type')
         if "." in t.base:
             self.services = self.types.scope(t.base.rpartition(".")[0])
+        else:
+            self.services = sorted(self.types.defs)
         schema = {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "title": t.text(),
@@ -345,7 +408,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         schema = generate([Path(p).read_text(encoding="utf-8") for p in args.robdef], args.type)
-    except SchemaError as e:
+    except (SchemaError, OSError) as e:
         print("error: " + str(e), file=sys.stderr)
         return 1
     text = json.dumps(schema, indent=4) + "\n"

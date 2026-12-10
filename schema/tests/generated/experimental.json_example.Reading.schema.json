@@ -750,14 +750,14 @@
                         ],
                         "properties": {
                             "$type": {
-                                "const": "experimental.json_example.Mode"
+                                "pattern": "^experimental\\.json_example\\.[a-zA-Z0-9_]+(?:[\\[{]|$)"
                             }
                         }
                     },
                     "then": {
                         "properties": {
-                            "$value": {
-                                "$ref": "#/$defs/experimental.json_example.Mode"
+                            "$type": {
+                                "pattern": "^(?:experimental\\.json_example\\.Mode|experimental\\.json_example\\.Point|experimental\\.json_example\\.Sample|experimental\\.json_example\\.Reading)(?:[\\[{]|$)"
                             }
                         }
                     }
@@ -769,7 +769,118 @@
                         ],
                         "properties": {
                             "$type": {
-                                "const": "experimental.json_example.Point"
+                                "pattern": "^experimental\\.json_example\\.Mode\\["
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$type": false
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Mode$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "$ref": "#/$defs/experimental.json_example.Mode"
+                            }
+                        },
+                        "required": [
+                            "$value"
+                        ]
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Mode\\{list\\}$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "items": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/experimental.json_example.Mode"
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Mode$"
+                                                },
+                                                "$value": {
+                                                    "$ref": "#/$defs/experimental.json_example.Mode"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Mode\\{(?:int32|string)\\}$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/experimental.json_example.Mode"
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Mode$"
+                                                },
+                                                "$value": {
+                                                    "$ref": "#/$defs/experimental.json_example.Mode"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Point$"
                             }
                         }
                     },
@@ -788,14 +899,86 @@
                         ],
                         "properties": {
                             "$type": {
-                                "const": "experimental.json_example.Point[]"
+                                "pattern": "^experimental\\.json_example\\.Point\\{list\\}$"
                             }
                         }
                     },
                     "then": {
                         "properties": {
                             "$value": {
-                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
+                                "items": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/experimental.json_example.Point"
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Point$"
+                                                },
+                                                "$value": {
+                                                    "$ref": "#/$defs/experimental.json_example.Point"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Point\\{(?:int32|string)\\}$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/experimental.json_example.Point"
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Point$"
+                                                },
+                                                "$value": {
+                                                    "$ref": "#/$defs/experimental.json_example.Point"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Point\\[[0-9]*-?\\]$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "type": "array",
                                 "items": {
                                     "$ref": "#/$defs/experimental.json_example.Point"
                                 }
@@ -810,7 +993,91 @@
                         ],
                         "properties": {
                             "$type": {
-                                "const": "experimental.json_example.Point[*]"
+                                "pattern": "^experimental\\.json_example\\.Point\\[[0-9]*-?\\]\\{list\\}$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "items": {
+                                    "anyOf": [
+                                        {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/$defs/experimental.json_example.Point"
+                                            }
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Point\\[[0-9]*-?\\]$"
+                                                },
+                                                "$value": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/$defs/experimental.json_example.Point"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Point\\[[0-9]*-?\\]\\{(?:int32|string)\\}$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/$defs/experimental.json_example.Point"
+                                            }
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Point\\[[0-9]*-?\\]$"
+                                                },
+                                                "$value": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/$defs/experimental.json_example.Point"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Point\\[(?:\\*|[0-9]+,[0-9,]*)\\]$"
                             }
                         }
                     },
@@ -845,7 +1112,10 @@
                                     }
                                 }
                             }
-                        }
+                        },
+                        "required": [
+                            "$value"
+                        ]
                     }
                 },
                 {
@@ -855,35 +1125,82 @@
                         ],
                         "properties": {
                             "$type": {
-                                "const": "experimental.json_example.Sample"
+                                "pattern": "^experimental\\.json_example\\.Point\\[(?:\\*|[0-9]+,[0-9,]*)\\]\\{list\\}$"
                             }
                         }
                     },
                     "then": {
                         "properties": {
                             "$value": {
-                                "$ref": "#/$defs/experimental.json_example.Sample"
-                            }
-                        }
-                    }
-                },
-                {
-                    "if": {
-                        "required": [
-                            "$type"
-                        ],
-                        "properties": {
-                            "$type": {
-                                "const": "experimental.json_example.Sample[]"
-                            }
-                        }
-                    },
-                    "then": {
-                        "properties": {
-                            "$value": {
-                                "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
                                 "items": {
-                                    "$ref": "#/$defs/experimental.json_example.Sample"
+                                    "anyOf": [
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/multidimarray",
+                                            "properties": {
+                                                "array": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "#/$defs/experimental.json_example.Point"
+                                                            }
+                                                        },
+                                                        {
+                                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                                            "properties": {
+                                                                "$type": {
+                                                                    "const": "experimental.json_example.Point[]"
+                                                                },
+                                                                "$value": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "$ref": "#/$defs/experimental.json_example.Point"
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Point\\[(?:\\*|[0-9]+,[0-9,]*)\\]$"
+                                                },
+                                                "$value": {
+                                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/multidimarray",
+                                                    "properties": {
+                                                        "array": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "$ref": "#/$defs/experimental.json_example.Point"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                                                    "properties": {
+                                                                        "$type": {
+                                                                            "const": "experimental.json_example.Point[]"
+                                                                        },
+                                                                        "$value": {
+                                                                            "type": "array",
+                                                                            "items": {
+                                                                                "$ref": "#/$defs/experimental.json_example.Point"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
                                 }
                             }
                         }
@@ -896,7 +1213,298 @@
                         ],
                         "properties": {
                             "$type": {
-                                "const": "experimental.json_example.Sample[*]"
+                                "pattern": "^experimental\\.json_example\\.Point\\[(?:\\*|[0-9]+,[0-9,]*)\\]\\{(?:int32|string)\\}$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/multidimarray",
+                                            "properties": {
+                                                "array": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "#/$defs/experimental.json_example.Point"
+                                                            }
+                                                        },
+                                                        {
+                                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                                            "properties": {
+                                                                "$type": {
+                                                                    "const": "experimental.json_example.Point[]"
+                                                                },
+                                                                "$value": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "$ref": "#/$defs/experimental.json_example.Point"
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Point\\[(?:\\*|[0-9]+,[0-9,]*)\\]$"
+                                                },
+                                                "$value": {
+                                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/multidimarray",
+                                                    "properties": {
+                                                        "array": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "$ref": "#/$defs/experimental.json_example.Point"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
+                                                                    "properties": {
+                                                                        "$type": {
+                                                                            "const": "experimental.json_example.Point[]"
+                                                                        },
+                                                                        "$value": {
+                                                                            "type": "array",
+                                                                            "items": {
+                                                                                "$ref": "#/$defs/experimental.json_example.Point"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Sample$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "$ref": "#/$defs/experimental.json_example.Sample"
+                            }
+                        },
+                        "required": [
+                            "$value"
+                        ]
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Sample\\{list\\}$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "items": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/experimental.json_example.Sample"
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Sample$"
+                                                },
+                                                "$value": {
+                                                    "$ref": "#/$defs/experimental.json_example.Sample"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Sample\\{(?:int32|string)\\}$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/experimental.json_example.Sample"
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Sample$"
+                                                },
+                                                "$value": {
+                                                    "$ref": "#/$defs/experimental.json_example.Sample"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Sample\\[[0-9]*-?\\]$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/$defs/experimental.json_example.Sample"
+                                }
+                            }
+                        },
+                        "required": [
+                            "$value"
+                        ]
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Sample\\[[0-9]*-?\\]\\{list\\}$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "items": {
+                                    "anyOf": [
+                                        {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/$defs/experimental.json_example.Sample"
+                                            }
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Sample\\[[0-9]*-?\\]$"
+                                                },
+                                                "$value": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/$defs/experimental.json_example.Sample"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Sample\\[[0-9]*-?\\]\\{(?:int32|string)\\}$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/$defs/experimental.json_example.Sample"
+                                            }
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Sample\\[[0-9]*-?\\]$"
+                                                },
+                                                "$value": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/$defs/experimental.json_example.Sample"
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Sample\\[(?:\\*|[0-9]+,[0-9,]*)\\]$"
                             }
                         }
                     },
@@ -931,6 +1539,97 @@
                                     }
                                 }
                             }
+                        },
+                        "required": [
+                            "$value"
+                        ]
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Sample\\[(?:\\*|[0-9]+,[0-9,]*)\\]\\{list\\}$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "items": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/multidimarray",
+                                            "properties": {
+                                                "array": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "#/$defs/experimental.json_example.Sample"
+                                                            }
+                                                        },
+                                                        {
+                                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                                            "properties": {
+                                                                "$type": {
+                                                                    "const": "experimental.json_example.Sample[]"
+                                                                },
+                                                                "$value": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "$ref": "#/$defs/experimental.json_example.Sample"
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Sample\\[(?:\\*|[0-9]+,[0-9,]*)\\]$"
+                                                },
+                                                "$value": {
+                                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/multidimarray",
+                                                    "properties": {
+                                                        "array": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "$ref": "#/$defs/experimental.json_example.Sample"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                                                    "properties": {
+                                                                        "$type": {
+                                                                            "const": "experimental.json_example.Sample[]"
+                                                                        },
+                                                                        "$value": {
+                                                                            "type": "array",
+                                                                            "items": {
+                                                                                "$ref": "#/$defs/experimental.json_example.Sample"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
                         }
                     }
                 },
@@ -941,7 +1640,112 @@
                         ],
                         "properties": {
                             "$type": {
-                                "const": "experimental.json_example.Reading"
+                                "pattern": "^experimental\\.json_example\\.Sample\\[(?:\\*|[0-9]+,[0-9,]*)\\]\\{(?:int32|string)\\}$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/multidimarray",
+                                            "properties": {
+                                                "array": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "$ref": "#/$defs/experimental.json_example.Sample"
+                                                            }
+                                                        },
+                                                        {
+                                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                                            "properties": {
+                                                                "$type": {
+                                                                    "const": "experimental.json_example.Sample[]"
+                                                                },
+                                                                "$value": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "$ref": "#/$defs/experimental.json_example.Sample"
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Sample\\[(?:\\*|[0-9]+,[0-9,]*)\\]$"
+                                                },
+                                                "$value": {
+                                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/multidimarray",
+                                                    "properties": {
+                                                        "array": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "$ref": "#/$defs/experimental.json_example.Sample"
+                                                                    }
+                                                                },
+                                                                {
+                                                                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                                                    "properties": {
+                                                                        "$type": {
+                                                                            "const": "experimental.json_example.Sample[]"
+                                                                        },
+                                                                        "$value": {
+                                                                            "type": "array",
+                                                                            "items": {
+                                                                                "$ref": "#/$defs/experimental.json_example.Sample"
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            ]
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Reading\\["
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$type": false
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Reading$"
                             }
                         }
                     },
@@ -949,6 +1753,81 @@
                         "properties": {
                             "$value": {
                                 "$ref": "#/$defs/experimental.json_example.Reading"
+                            }
+                        },
+                        "required": [
+                            "$value"
+                        ]
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Reading\\{list\\}$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "items": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/experimental.json_example.Reading"
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Reading$"
+                                                },
+                                                "$value": {
+                                                    "$ref": "#/$defs/experimental.json_example.Reading"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": [
+                            "$type"
+                        ],
+                        "properties": {
+                            "$type": {
+                                "pattern": "^experimental\\.json_example\\.Reading\\{(?:int32|string)\\}$"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "$value": {
+                                "additionalProperties": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/$defs/experimental.json_example.Reading"
+                                        },
+                                        {
+                                            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
+                                            "properties": {
+                                                "$type": {
+                                                    "pattern": "^experimental\\.json_example\\.Reading$"
+                                                },
+                                                "$value": {
+                                                    "$ref": "#/$defs/experimental.json_example.Reading"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
                             }
                         }
                     }

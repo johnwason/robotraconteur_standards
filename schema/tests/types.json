@@ -37,7 +37,10 @@
             {"description": "$message", "data": "$message", "valid": false},
             {"description": "' double'", "data": " double", "valid": false},
             {"description": "'double '", "data": "double ", "valid": false},
-            {"description": "'double\\n'", "data": "double\n", "valid": false}
+            {"description": "'double\\n'", "data": "double\n", "valid": false},
+            {"description": "'double\\r'", "data": "double\r", "valid": false},
+            {"description": "'double\\u0085'", "data": "double\u0085", "valid": false},
+            {"description": "'double\\u2028'", "data": "double\u2028", "valid": false}
         ]
     },
     {

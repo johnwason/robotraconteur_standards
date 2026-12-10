@@ -47,6 +47,8 @@
         "tests": [
             {"description": "double", "data": {"$type": "double", "$b64value": "AAAAAAAA+D8="}, "valid": true},
             {"description": "named type", "data": {"$type": "com.robotraconteur.geometry.Pose[]", "$b64value": ""}, "valid": true},
+            {"description": "named type of a service definition whose name starts with string", "data": {"$type": "strings.Pose", "$b64value": ""}, "valid": true},
+            {"description": "named type of a service definition whose name starts with varvalue", "data": {"$type": "varvalues.geometry.Pose[]", "$b64value": ""}, "valid": true},
             {"description": "string", "data": {"$type": "string", "$b64value": "AAAA"}, "valid": false},
             {"description": "list", "data": {"$type": "double[]{list}", "$b64value": "AAAA"}, "valid": false},
             {"description": "map", "data": {"$type": "com.robotraconteur.geometry.Pose{string}", "$b64value": "AAAA"}, "valid": false},
@@ -54,6 +56,8 @@
             {"description": "characters outside the alphabet", "data": {"$type": "double", "$b64value": "AAAA-AAA"}, "valid": false},
             {"description": "whitespace", "data": {"$type": "double", "$b64value": "AAAA AAAA"}, "valid": false},
             {"description": "trailing newline", "data": {"$type": "double", "$b64value": "AAAAAAAA+D8=\n"}, "valid": false},
+            {"description": "trailing carriage return", "data": {"$type": "double", "$b64value": "AAAAAAAA+D8=\r"}, "valid": false},
+            {"description": "trailing line separator", "data": {"$type": "double", "$b64value": "AAAAAAAA+D8=\u2028"}, "valid": false},
             {"description": "not a string", "data": {"$type": "double", "$b64value": [0, 0]}, "valid": false}
         ]
     },
@@ -81,6 +85,8 @@
             {"description": "multidimensional array", "data": {"$type": "double[*]", "$value": {"dims": [2], "array": [1, 2]}}, "valid": true},
             {"description": "fixed multidimensional array", "data": {"$type": "int32[2,2]", "$value": {"dims": [2, 2], "array": {"$b64value": "AAAA"}}}, "valid": true},
             {"description": "multidimensional array with one dimension", "data": {"$type": "double[2,]", "$value": {"dims": [2], "array": [1, 2]}}, "valid": true},
+            {"description": "multidimensional array in an envelope", "data": {"$type": "double[*]", "$value": {"dims": [2], "array": {"$type": "double[]", "$value": [1, 2]}}}, "valid": true},
+            {"description": "fixed multidimensional array in an envelope without $type", "data": {"$type": "uint8[2,2]", "$value": {"dims": [2, 2], "array": {"$value": [1, 0, 0, 1], "$units": "px"}}}, "valid": true},
             {"description": "list", "data": {"$type": "double[]{list}", "$value": [[1], [2, 3]]}, "valid": true},
             {"description": "null list", "data": {"$type": "string{list}", "$value": null}, "valid": true},
             {"description": "map with int32 keys", "data": {"$type": "string{int32}", "$value": {"-1": "a"}}, "valid": true},
@@ -100,6 +106,9 @@
             {"description": "array element in an envelope", "data": {"$type": "double[]", "$value": [{"$value": 1}]}, "valid": false},
             {"description": "flat array for a multidimensional array", "data": {"$type": "double[*]", "$value": [1, 2]}, "valid": false},
             {"description": "multidimensional array element of the wrong type", "data": {"$type": "bool[2,2]", "$value": {"dims": [2, 2], "array": [1, 0, 0, 1]}}, "valid": false},
+            {"description": "multidimensional array in an envelope with an element of the wrong type", "data": {"$type": "double[*]", "$value": {"dims": [1], "array": {"$value": ["x"]}}}, "valid": false},
+            {"description": "multidimensional array in an envelope of another type", "data": {"$type": "double[*]", "$value": {"dims": [1], "array": {"$type": "int8[]", "$value": [1]}}}, "valid": false},
+            {"description": "multidimensional array in an envelope of a fixed length type", "data": {"$type": "double[2,2]", "$value": {"dims": [2, 2], "array": {"$type": "double[4]", "$value": [1, 0, 0, 1]}}}, "valid": false},
             {"description": "multidimensional array for an array", "data": {"$type": "double[]", "$value": {"dims": [2], "array": [1, 2]}}, "valid": false},
             {"description": "object for a list", "data": {"$type": "double{list}", "$value": {"0": 1}}, "valid": false},
             {"description": "array for a map", "data": {"$type": "double{int32}", "$value": [1]}, "valid": false},

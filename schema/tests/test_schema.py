@@ -124,6 +124,44 @@ def test_patterns_are_portable():
         assert not re.search(r"\\[wWsSdDbB]", pattern), pattern
 
 
+GUARD = "[\\n\\r\x85\u2028\u2029]$"
+
+
+def test_end_anchors_are_guarded():
+    """A pattern that ends with "$" also rejects a trailing line terminator.
+
+    Some engines let "$" match before a final line feed, and some before a carriage return,
+    U+0085, U+2028 or U+2029 as well. The patterns for "$type" need no guard of their own,
+    since "typeString" has one.
+    """
+
+    def has_guard(node):
+        if isinstance(node, dict):
+            return node.get("pattern") == GUARD or any(has_guard(v) for v in node.values())
+        if isinstance(node, list):
+            return any(has_guard(v) for v in node)
+        return False
+
+    def walk(node, name):
+        if isinstance(node, dict):
+            pattern = node.get("pattern")
+            if isinstance(pattern, str) and pattern.endswith("$") and not pattern.endswith("\\$"):
+                if pattern != GUARD and name != "$type":
+                    assert has_guard(node.get("not")), pattern
+            for key, value in node.items():
+                if key == "properties" and isinstance(value, dict):
+                    for prop, sub in value.items():
+                        walk(sub, prop)
+                elif key != "description":
+                    walk(value, name if key in ("if", "then", "not", "anyOf", "allOf", "oneOf") else None)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value, name)
+
+    assert has_guard(SCHEMA["$defs"]["typeString"]["not"])
+    walk(SCHEMA, None)
+
+
 def _spec_documents():
     """The ```json blocks of the standards that are whole documents."""
     params = []
@@ -269,6 +307,57 @@ def test_generated_for_type(type_text, good, bad):
     assert not list(validator.iter_errors({"$type": type_text, "$value": good}))
     assert list(validator.iter_errors({"$type": type_text, "$value": bad}))
     assert list(validator.iter_errors({"$type": "int8", "$value": 1}))
+
+
+def test_generated_varvalue_without_a_named_document_type():
+    """A document type with no named type checks a varvalue against every service definition given."""
+    robdef = (GENERATED / "experimental.json_example.robdef").read_text(encoding="utf-8")
+    schema = robdef_schema.generate([robdef], "varvalue{list}")
+    registry = Registry().with_resource(SCHEMA_URI, Resource.from_contents(SCHEMA))
+    validator = Draft202012Validator(schema, registry=registry)
+
+    def document(point):
+        return {"$type": "varvalue{list}", "$value": [{"$type": "experimental.json_example.Point", "$value": point}]}
+
+    assert not list(validator.iter_errors(document({"x": 0, "y": 0})))
+    assert list(validator.iter_errors(document({"x": 0})))
+
+
+INVALID_TYPES = [
+    "double[0]", "double[03]", "double[-]", "double[3-,]", "double[2,3,]", "double[1,2-]", "string[3]", "varvalue[]",
+    "varvalue", "void", "Reading", "double{list}x", "double\n", "experimental.json_example.Reading[]",
+    "experimental.json_example.Mode[3]", "experimental.json_example.Nope",
+]  # fmt: skip
+
+
+@pytest.mark.parametrize("type_text", INVALID_TYPES)
+def test_generator_rejects_type(type_text):
+    robdef = (GENERATED / "experimental.json_example.robdef").read_text(encoding="utf-8")
+    with pytest.raises(robdef_schema.SchemaError):
+        robdef_schema.generate([robdef], type_text)
+
+
+INVALID_ROBDEFS = [
+    "",
+    "struct S\n    field double a\nend\n",
+    "service a.b\nstruct S\n    field double\nend\n",
+    "service a.b\nusing\nstruct S\n    field double a\nend\n",
+    "service a.b\nstruct\n    field double a\nend\n",
+]
+
+
+@pytest.mark.parametrize("robdef", INVALID_ROBDEFS)
+def test_generator_rejects_robdef(robdef):
+    with pytest.raises(robdef_schema.SchemaError):
+        robdef_schema.generate([robdef], "a.b.S")
+
+
+def test_generator_joins_continued_lines():
+    """A backslash at the end of a line joins it to the next, with nothing put in between."""
+    robdef = "service a.b\nenum E\n    x = 0, \\\n    y\nend\nstruct S\n    field dou\\\nble a\n    field E e\nend\n"
+    schema = robdef_schema.generate([robdef], "a.b.S")
+    assert schema["$defs"]["a.b.S"]["required"] == ["a", "e"]
+    assert schema["$defs"]["a.b.E"]["anyOf"][0] == {"enum": ["x", "y"]}
 
 
 # ---------------------------------------------------------------------------

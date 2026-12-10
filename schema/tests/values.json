@@ -29,8 +29,10 @@
             {"description": "NaN", "data": "NaN", "valid": true},
             {"description": "Infinity", "data": "Infinity", "valid": true},
             {"description": "-Infinity", "data": "-Infinity", "valid": true},
-            {"description": "3.4028235677973366e+38", "data": 3.4028235677973366e+38, "valid": false},
-            {"description": "-3.4028235677973366e+38", "data": -3.4028235677973366e+38, "valid": false},
+            {"description": "3.4028235677973366e+38", "data": 3.4028235677973366e+38, "valid": true},
+            {"description": "-3.4028235677973366e+38", "data": -3.4028235677973366e+38, "valid": true},
+            {"description": "3.402823567797337e+38", "data": 3.402823567797337e+38, "valid": false},
+            {"description": "-3.402823567797337e+38", "data": -3.402823567797337e+38, "valid": false},
             {"description": "1e+39", "data": 1e+39, "valid": false},
             {"description": "1.5", "data": "1.5", "valid": false},
             {"description": "null", "data": null, "valid": false}
@@ -104,7 +106,7 @@
         "description": "int64",
         "def": "int64",
         "tests": [
-            {"description": "0", "data": "0", "valid": true},
+            {"description": "'0'", "data": "0", "valid": true},
             {"description": "-9223372036854775808", "data": "-9223372036854775808", "valid": true},
             {"description": "9223372036854775807", "data": "9223372036854775807", "valid": true},
             {"description": "-9007199254740991", "data": -9007199254740991, "valid": true},
@@ -117,6 +119,8 @@
             {"description": "1e3", "data": "1e3", "valid": false},
             {"description": "' 1'", "data": " 1", "valid": false},
             {"description": "'1\\n'", "data": "1\n", "valid": false},
+            {"description": "'1\\r'", "data": "1\r", "valid": false},
+            {"description": "'1\\u2028'", "data": "1\u2028", "valid": false},
             {"description": "''", "data": "", "valid": false},
             {"description": "12345678901234567890", "data": "12345678901234567890", "valid": false},
             {"description": "9007199254740992", "data": 9007199254740992, "valid": false},
@@ -128,11 +132,11 @@
         "description": "uint64",
         "def": "uint64",
         "tests": [
-            {"description": "0", "data": "0", "valid": true},
+            {"description": "'0'", "data": "0", "valid": true},
             {"description": "18446744073709551615", "data": "18446744073709551615", "valid": true},
             {"description": "0", "data": 0, "valid": true},
             {"description": "9007199254740991", "data": 9007199254740991, "valid": true},
-            {"description": "-1", "data": "-1", "valid": false},
+            {"description": "'-1'", "data": "-1", "valid": false},
             {"description": "01", "data": "01", "valid": false},
             {"description": "'1\\n'", "data": "1\n", "valid": false},
             {"description": "123456789012345678901", "data": "123456789012345678901", "valid": false},
@@ -148,7 +152,7 @@
             {"description": "false", "data": false, "valid": true},
             {"description": "0", "data": 0, "valid": false},
             {"description": "1", "data": 1, "valid": false},
-            {"description": "true", "data": "true", "valid": false},
+            {"description": "'true'", "data": "true", "valid": false},
             {"description": "null", "data": null, "valid": false}
         ]
     },
@@ -202,6 +206,9 @@
             {"description": "{\"dims\": [2], \"array\": [1, 2], \"order\": \"C\"}", "data": {"dims": [2], "array": [1, 2], "order": "C"}, "valid": false},
             {"description": "{\"dims\": [2], \"array\": null}", "data": {"dims": [2], "array": null}, "valid": false},
             {"description": "{\"dims\": [2], \"array\": {\"$type\": \"$message\", \"$value\": [1, 2]}}", "data": {"dims": [2], "array": {"$type": "$message", "$value": [1, 2]}}, "valid": false},
+            {"description": "{\"dims\": [2], \"array\": {\"$type\": \"double[2]\", \"$value\": [1, 2]}}", "data": {"dims": [2], "array": {"$type": "double[2]", "$value": [1, 2]}}, "valid": false},
+            {"description": "{\"dims\": [2], \"array\": {\"$type\": \"double[*]\", \"$value\": [1, 2]}}", "data": {"dims": [2], "array": {"$type": "double[*]", "$value": [1, 2]}}, "valid": false},
+            {"description": "{\"dims\": [2], \"array\": {\"$value\": {\"dims\": [2], \"array\": [1, 2]}}}", "data": {"dims": [2], "array": {"$value": {"dims": [2], "array": [1, 2]}}}, "valid": false},
             {"description": "{\"dims\": [2], \"array\": {\"$schema\": \"x\", \"$value\": [1, 2]}}", "data": {"dims": [2], "array": {"$schema": "x", "$value": [1, 2]}}, "valid": false}
         ]
     },
@@ -220,6 +227,7 @@
             {"description": "{\"1a\": 1}", "data": {"1a": 1}, "valid": false},
             {"description": "{\"a-b\": 1}", "data": {"a-b": 1}, "valid": false},
             {"description": "{\"a\\n\": 1}", "data": {"a\n": 1}, "valid": false},
+            {"description": "{\"a\\r\": 1}", "data": {"a\r": 1}, "valid": false},
             {"description": "{\"x\": 1, \"$units\": \"s\"}", "data": {"x": 1, "$units": "s"}, "valid": false},
             {"description": "{\"caf\\u00e9\": 1}", "data": {"caf\u00e9": 1}, "valid": false}
         ]
@@ -256,6 +264,7 @@
             {"description": "jog_", "data": "jog_", "valid": false},
             {"description": "2jog", "data": "2jog", "valid": false},
             {"description": "'jog\\n'", "data": "jog\n", "valid": false},
+            {"description": "'jog\\r'", "data": "jog\r", "valid": false},
             {"description": "1.5", "data": 1.5, "valid": false},
             {"description": "2147483648", "data": 2147483648, "valid": false},
             {"description": "null", "data": null, "valid": false},
@@ -291,6 +300,7 @@
             {"description": "{\"1.0\": 1}", "data": {"1.0": 1}, "valid": false},
             {"description": "{\"12345678901\": 1}", "data": {"12345678901": 1}, "valid": false},
             {"description": "{\"1\\n\": 1}", "data": {"1\n": 1}, "valid": false},
+            {"description": "{\"1\\u0085\": 1}", "data": {"1\u0085": 1}, "valid": false},
             {"description": "{\"\": 1}", "data": {"": 1}, "valid": false}
         ]
     },
@@ -338,6 +348,7 @@
             {"description": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c", "data": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c", "valid": false},
             {"description": "6f1a3c2e0b4d4e8f9a7c1d2e3f4a5b6c", "data": "6f1a3c2e0b4d4e8f9a7c1d2e3f4a5b6c", "valid": false},
             {"description": "'6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c\\n'", "data": "6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c\n", "valid": false},
+            {"description": "'6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c\\u2029'", "data": "6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c\u2029", "valid": false},
             {"description": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6g}", "data": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6g}", "valid": false}
         ]
     }
