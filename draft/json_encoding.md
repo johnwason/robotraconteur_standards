@@ -98,7 +98,7 @@ Metadata exists only in JSON. Robot Raconteur values have no metadata, so it is 
 
 ## Type Strings
 
-A type string is a Robot Raconteur type, written as in a service definition, with every named type fully qualified. For example:
+A type string is a Robot Raconteur type, written as in a service definition, with every named type fully qualified: a `VALUE_TYPE` of the grammar in the [Service Definition Standard](service_defintion.md#type-syntax), whose named types are `QUALIFIED_NAME`s. For example:
 
 ```
 double
@@ -107,6 +107,7 @@ double[3]
 uint8[16-]
 double[*]
 double[2,3]
+double[3,]
 string{list}
 com.robotraconteur.geometry.Pose
 com.robotraconteur.geometry.Vector3[]
@@ -117,7 +118,7 @@ The rules are those of service definitions, with these additions:
 
 * Named types must be fully qualified, since a type string has no service definition to resolve names in.
 * The type must be concrete. `varvalue` alone, `void`, object types, and the `{generator}` container are not allowed. Containers of `varvalue`, such as `varvalue{list}`, are allowed.
-* `string` and `varvalue` cannot be arrays, and array lengths and dimensions are written without leading zeros and must be greater than zero, so `double[0]` and `double[0-]` are not allowed.
+* `string` and `varvalue` cannot be arrays, and array lengths and dimensions are written without leading zeros and must be greater than zero, so `double[0]` and `double[0-]` are not allowed. As in service definitions, a multidimensional array may have any number of fixed dimensions, and a trailing comma is written only for a single dimension: `double[3,]` is a multidimensional array with one dimension, and `double[2,3,]` is not allowed.
 
 Names starting with `$` are reserved for types defined by this standard and its profiles, such as `$message`, `$messageentry`, and `$messageelement` of the [JSON Message Profile](json_messages.md). They are not Robot Raconteur types.
 
@@ -325,7 +326,7 @@ Readers must decode the value with the type given by the root `$type` and the se
 
 ## JSON Schema
 
-[robotraconteur.schema.json](robotraconteur.schema.json), with `$id` `https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json`, validates the structure of a document: the root envelope, type strings, envelopes, and the messages of the [JSON Message Profile](json_messages.md) in full. Since a value's plain form depends on its type, it does not check that values match their types. Its patterns use only regular expression features that common engines share, with no lookahead. Its `$defs` give a building block for each kind of value, such as `double`, `int64`, `multidimarray`, `structure`, `pod`, `namedarray`, `enumValue`, `mapString`, and `varvalue`. `structure` accepts null, and `pod` and `namedarray` do not. `envelope` is an envelope anywhere other than the root, where `$schema` and `$robotraconteur-robdef` are not allowed.
+[robotraconteur.schema.json](robotraconteur.schema.json), with `$id` `https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json`, validates the structure of a document: the root envelope, type strings, envelopes, and the messages of the [JSON Message Profile](json_messages.md) in full. Since a value's plain form depends on its type, it does not check that values match their types. Its patterns use only regular expression features that common engines share, with no lookahead, and with ASCII character classes written out instead of `\w` and `\s`, which match Unicode characters in some engines. Where an envelope states a `$type` that is a string or a container, it rejects `$b64value`. Its `$defs` give a building block for each kind of value, such as `double`, `int64`, `multidimarray`, `structure`, `pod`, `namedarray`, `enumValue`, `mapString`, and `varvalue`. `structure` accepts null, and `pod` and `namedarray` do not. `envelope` is an envelope anywhere other than the root, where `$schema` and `$robotraconteur-robdef` are not allowed.
 
 A schema for the values of a specific type can be generated from service definitions, using these building blocks. For a value of type T, it accepts the plain form of T, or an `envelope` whose `$value` is the plain form of T and whose `$type`, if present, is T.
 

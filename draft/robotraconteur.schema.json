@@ -2,7 +2,7 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json",
     "title": "Robot Raconteur JSON value document",
-    "description": "A Robot Raconteur value encoded as JSON. The document root is a value envelope that gives the fully qualified type of the value. Service definitions needed to decode it may be embedded in \"$robotraconteur-robdef\". Inside the document, a value is written either in its plain form, with its type taken from the service definition, or in an envelope. The plain form depends on the type, so this schema checks the document and the shape of each building block, not that a value matches its type. Schemas generated from service definitions accept, for each value of type T, the plain form of T or an envelope whose \"$value\" is the plain form of T. The optional JSON Message Profile adds envelopes that hold a message, message entry or message element, with \"$type\" set to \"$message\", \"$messageentry\" or \"$messageelement\"; these are checked fully, since message elements state their own types. JSON objects and arrays must not be nested more than 512 deep, object property names must be unique, and integers must be written without a fraction or exponent, so that 1.0 and 1e3 are not integers; JSON Schema cannot check these. Patterns use only regular expression features that common engines share, with no lookahead, and each string that a pattern anchors at its end also has a \"not\" that rejects a trailing newline, since some engines let \"$\" match before one. Readers may also limit the size of documents, strings and arrays, and report an error when a limit is exceeded.",
+    "description": "A Robot Raconteur value encoded as JSON. The document root is a value envelope that gives the fully qualified type of the value. Service definitions needed to decode it may be embedded in \"$robotraconteur-robdef\". Inside the document, a value is written either in its plain form, with its type taken from the service definition, or in an envelope. The plain form depends on the type, so this schema checks the document and the shape of each building block, not that a value matches its type. Schemas generated from service definitions accept, for each value of type T, the plain form of T or an envelope whose \"$value\" is the plain form of T. The optional JSON Message Profile adds envelopes that hold a message, message entry or message element, with \"$type\" set to \"$message\", \"$messageentry\" or \"$messageelement\"; these are checked fully, since message elements state their own types. JSON objects and arrays must not be nested more than 512 deep, object property names must be unique, and integers must be written without a fraction or exponent, so that 1.0 and 1e3 are not integers; JSON Schema cannot check these. Patterns use only regular expression features that common engines share, with no lookahead and with ASCII character classes written out instead of \\w and \\s, which match Unicode characters in some engines, and each string that a pattern anchors at its end also has a \"not\" that rejects a trailing newline, since some engines let \"$\" match before one. Readers may also limit the size of documents, strings and arrays, and report an error when a limit is exceeded.",
     "allOf": [{ "$ref": "#/$defs/envelopeCommon" }],
     "required": ["$type"],
     "properties": {
@@ -13,12 +13,12 @@
         "robdefs": {
             "description": "Service definitions in the standard text format, one string each. A reader uses them to resolve the named types in the document. Imported service definitions must also be included, unless the reader is expected to have them already. Only allowed at the document root.",
             "type": "array",
-            "items": { "type": "string", "pattern": "^(?:\\s|#[^\\n]*\\n)*service\\s", "description": "The text of a service definition. Blank lines and comments may come before the service statement." }
+            "items": { "type": "string", "pattern": "^(?:[ \\t\\r\\n]|#[^\\n]*\\n)*service[ \\t]", "description": "The text of a service definition. Blank lines and comments may come before the service statement." }
         },
         "typeString": {
-            "description": "A Robot Raconteur type, as written in a service definition, with every named type fully qualified. Examples: \"double\", \"int32[3]\", \"uint8[*]\", \"string{list}\", \"com.robotraconteur.geometry.Pose[]\", \"varvalue{string}\". The type must be concrete: \"varvalue\" alone, \"void\", object types and the generator container are not allowed. Strings and varvalue cannot be arrays, array lengths and dimensions are greater than zero without leading zeros, and structures and enums cannot be arrays, though they may be held in containers, as in service definitions.",
+            "description": "A Robot Raconteur type, as written in a service definition, with every named type fully qualified: a VALUE_TYPE of the service definition grammar whose named types are QUALIFIED_NAMEs. The pattern does not check that the parts of a name are not keywords, since that needs lookahead; such a name cannot be defined, so readers reject it as an unknown type. Examples: \"double\", \"int32[3]\", \"uint8[*]\", \"string{list}\", \"com.robotraconteur.geometry.Pose[]\", \"varvalue{string}\". The type must be concrete: \"varvalue\" alone, \"void\", object types and the generator container are not allowed. Strings and varvalue cannot be arrays, array lengths and dimensions are greater than zero without leading zeros, a multidimensional array may have any number of dimensions, with one fixed dimension written with a trailing comma, as in \"double[3,]\", and no trailing comma after two or more dimensions, so \"double[2,3,]\" is not allowed, and structures and enums cannot be arrays, though they may be held in containers, as in service definitions.",
             "type": "string",
-            "pattern": "^(?:string|varvalue|(?:double|single|u?int(?:8|16|32|64)|cdouble|csingle|bool|[a-zA-Z](?:\\w*[a-zA-Z0-9])?(?:\\.[a-zA-Z](?:\\w*[a-zA-Z0-9])?)+)(?:\\[(?:[1-9][0-9]*[-,]?|\\*|[1-9][0-9]*(?:,[1-9][0-9]*)+)?\\])?)(?:\\{(?:list|int32|string)\\})?$",
+            "pattern": "^(?:string|varvalue|(?:double|single|u?int(?:8|16|32|64)|cdouble|csingle|bool|[a-zA-Z](?:[a-zA-Z0-9_]*[a-zA-Z0-9])?(?:\\.[a-zA-Z](?:[a-zA-Z0-9_]*[a-zA-Z0-9])?)+)(?:\\[(?:[1-9][0-9]*[-,]?|\\*|[1-9][0-9]*(?:,[1-9][0-9]*)+)?\\])?)(?:\\{(?:list|int32|string)\\})?$",
             "not": { "anyOf": [{ "enum": ["varvalue"] }, { "pattern": "\\n$" }] }
         },
 
@@ -44,6 +44,11 @@
                 { "required": ["$b64value"], "not": { "required": ["$value"] } }
             ],
             "allOf": [
+                {
+                    "description": "\"$b64value\" is only for numbers and namedarrays, so it is not allowed when \"$type\" is a string, a varvalue container, or any list or map. Named types cannot be told apart by name, so a structure, pod or enum with \"$b64value\" is left for readers to reject.",
+                    "if": { "required": ["$type"], "properties": { "$type": { "pattern": "^(?:string|varvalue)|\\}$" } } },
+                    "then": { "properties": { "$b64value": false } }
+                },
                 {
                     "if": { "required": ["$type"], "properties": { "$type": { "const": "$message" } } },
                     "then": { "required": ["$value"], "properties": { "$value": { "$ref": "#/$defs/message" } } }
@@ -75,8 +80,8 @@
             "anyOf": [{ "type": "number" }, { "enum": ["NaN", "Infinity", "-Infinity"] }]
         },
         "single": {
-            "description": "A 32-bit floating point number, written as a JSON number. Writers use the shortest decimal that reads back to the same single value. Readers convert the decimal directly to single, not by way of double, since rounding twice gives a different single for some decimals. NaN and the infinities are the strings \"NaN\", \"Infinity\" and \"-Infinity\". Readers reject a number too large for a single, such as 1e39, and do not read it as infinity; the limits here are the largest magnitude that rounds to a finite single. \"$b64value\" holds 4 bytes per element.",
-            "anyOf": [{ "type": "number", "minimum": -3.4028235677973366e38, "maximum": 3.4028235677973366e38 }, { "enum": ["NaN", "Infinity", "-Infinity"] }]
+            "description": "A 32-bit floating point number, written as a JSON number. Writers use the shortest decimal that reads back to the same single value. Readers convert the decimal directly to single, not by way of double, since rounding twice gives a different single for some decimals. NaN and the infinities are the strings \"NaN\", \"Infinity\" and \"-Infinity\". Readers reject a number too large for a single, such as 1e39, and do not read it as infinity; the exclusive limits here are the smallest magnitude that rounds to infinity, halfway between the largest single and 2^128. \"$b64value\" holds 4 bytes per element.",
+            "anyOf": [{ "type": "number", "exclusiveMinimum": -3.4028235677973366e38, "exclusiveMaximum": 3.4028235677973366e38 }, { "enum": ["NaN", "Infinity", "-Infinity"] }]
         },
         "int8": { "type": "integer", "minimum": -128, "maximum": 127 },
         "uint8": { "type": "integer", "minimum": 0, "maximum": 255 },
@@ -139,23 +144,23 @@
         "structure": {
             "description": "A structure, or null: an object with one property for each field, named as in the service definition. Property order is not significant. Writers include every field, and readers reject a missing field. Readers ignore properties that are not fields of the type, so that documents written with a newer service definition that adds fields can still be read. Generated schemas set \"properties\" and \"required\".",
             "type": ["object", "null"],
-            "propertyNames": { "pattern": "^[a-zA-Z](?:\\w*[a-zA-Z0-9])?$", "not": { "pattern": "\\n$" } }
+            "propertyNames": { "pattern": "^[a-zA-Z](?:[a-zA-Z0-9_]*[a-zA-Z0-9])?$", "not": { "pattern": "\\n$" } }
         },
         "pod": {
             "description": "A pod: an object with one property for each field, with the same rules as a structure, except that a pod must not be null.",
             "type": "object",
-            "propertyNames": { "pattern": "^[a-zA-Z](?:\\w*[a-zA-Z0-9])?$", "not": { "pattern": "\\n$" } }
+            "propertyNames": { "pattern": "^[a-zA-Z](?:[a-zA-Z0-9_]*[a-zA-Z0-9])?$", "not": { "pattern": "\\n$" } }
         },
         "namedarray": {
             "description": "A namedarray in plain form: an object with one property for each field, with the same rules as a structure, except that a namedarray must not be null. It may instead be an envelope with \"$b64value\".",
             "type": "object",
-            "propertyNames": { "pattern": "^[a-zA-Z](?:\\w*[a-zA-Z0-9])?$", "not": { "pattern": "\\n$" } }
+            "propertyNames": { "pattern": "^[a-zA-Z](?:[a-zA-Z0-9_]*[a-zA-Z0-9])?$", "not": { "pattern": "\\n$" } }
         },
         "enumValue": {
             "description": "An enum value. Writers write the name, or the number if it has no name in the definition. Readers accept the name, the number, or { \"value\": number, \"name\": name } with \"name\" optional and no other properties. Readers use the number if both are given: \"name\" is a note for people, and is not checked against the definition.",
             "anyOf": [
                 { "$ref": "#/$defs/int32" },
-                { "type": "string", "pattern": "^[a-zA-Z](?:\\w*[a-zA-Z0-9])?$", "not": { "pattern": "\\n$" } },
+                { "type": "string", "pattern": "^[a-zA-Z](?:[a-zA-Z0-9_]*[a-zA-Z0-9])?$", "not": { "pattern": "\\n$" } },
                 {
                     "type": "object",
                     "required": ["value"],
