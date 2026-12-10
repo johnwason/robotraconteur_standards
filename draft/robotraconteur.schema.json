@@ -2,28 +2,33 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json",
     "title": "Robot Raconteur JSON value document",
-    "description": "A Robot Raconteur value encoded as JSON. The document root is a value envelope that gives the fully qualified type of the value. Service definitions needed to decode it may be embedded in \"$robotraconteur-robdef\". Inside the document, a value is written either in its plain form, with its type taken from the service definition, or in an envelope. The plain form depends on the type, so this schema checks the document and the shape of each building block, not that a value matches its type. Schemas generated from service definitions accept, for each value of type T, the plain form of T or an envelope whose \"$value\" is the plain form of T. The optional JSON Message Profile adds envelopes that hold a message, message entry or message element, with \"$type\" set to \"$message\", \"$messageentry\" or \"$messageelement\"; these are checked fully, since message elements state their own types. JSON objects and arrays must not be nested more than 512 deep, and object property names must be unique; JSON Schema cannot check these. Readers may also limit the size of documents, strings and arrays, and report an error when a limit is exceeded.",
-    "allOf": [{ "$ref": "#/$defs/envelope" }],
+    "description": "A Robot Raconteur value encoded as JSON. The document root is a value envelope that gives the fully qualified type of the value. Service definitions needed to decode it may be embedded in \"$robotraconteur-robdef\". Inside the document, a value is written either in its plain form, with its type taken from the service definition, or in an envelope. The plain form depends on the type, so this schema checks the document and the shape of each building block, not that a value matches its type. Schemas generated from service definitions accept, for each value of type T, the plain form of T or an envelope whose \"$value\" is the plain form of T. The optional JSON Message Profile adds envelopes that hold a message, message entry or message element, with \"$type\" set to \"$message\", \"$messageentry\" or \"$messageelement\"; these are checked fully, since message elements state their own types. JSON objects and arrays must not be nested more than 512 deep, object property names must be unique, and integers must be written without a fraction or exponent, so that 1.0 and 1e3 are not integers; JSON Schema cannot check these. Patterns use only regular expression features that common engines share, with no lookahead, and each string that a pattern anchors at its end also has a \"not\" that rejects a trailing newline, since some engines let \"$\" match before one. Readers may also limit the size of documents, strings and arrays, and report an error when a limit is exceeded.",
+    "allOf": [{ "$ref": "#/$defs/envelopeCommon" }],
     "required": ["$type"],
     "properties": {
-        "$schema": { "type": "string", "format": "uri-reference", "description": "The URI of a JSON Schema for the document. Writers should give the URI of this schema, which identifies the document as Robot Raconteur JSON and gives the version of the encoding. Readers reject a URI under https://robotraconteur.com/schemas/json/ whose major version they do not support." },
+        "$schema": { "type": "string", "format": "uri-reference", "description": "The URI of a JSON Schema for the document. Writers should give the URI of this schema, which identifies the document as Robot Raconteur JSON and gives the version of the encoding. Readers reject a URI under https://robotraconteur.com/schemas/json/ whose major version they do not support, so this schema accepts such a URI only for major version 1.", "if": { "pattern": "^https://robotraconteur\\.com/schemas/json/" }, "then": { "pattern": "^https://robotraconteur\\.com/schemas/json/1\\." } },
         "$robotraconteur-robdef": { "$ref": "#/$defs/robdefs" }
     },
     "$defs": {
         "robdefs": {
             "description": "Service definitions in the standard text format, one string each. A reader uses them to resolve the named types in the document. Imported service definitions must also be included, unless the reader is expected to have them already. Only allowed at the document root.",
             "type": "array",
-            "items": { "type": "string", "pattern": "^(?:\\s|#.*\\n)*service\\s", "description": "The text of a service definition. Blank lines and comments may come before the service statement." }
+            "items": { "type": "string", "pattern": "^(?:\\s|#[^\\n]*\\n)*service\\s", "description": "The text of a service definition. Blank lines and comments may come before the service statement." }
         },
         "typeString": {
-            "description": "A Robot Raconteur type, as written in a service definition, with every named type fully qualified. Examples: \"double\", \"int32[3]\", \"uint8[*]\", \"string{list}\", \"com.robotraconteur.geometry.Pose[]\", \"varvalue{string}\". The type must be concrete: \"varvalue\" alone, \"void\", object types and the generator container are not allowed. Strings and varvalue cannot be arrays, array lengths and dimensions are greater than zero without leading zeros, and structures and enums can only be arrays inside containers, as in service definitions.",
+            "description": "A Robot Raconteur type, as written in a service definition, with every named type fully qualified. Examples: \"double\", \"int32[3]\", \"uint8[*]\", \"string{list}\", \"com.robotraconteur.geometry.Pose[]\", \"varvalue{string}\". The type must be concrete: \"varvalue\" alone, \"void\", object types and the generator container are not allowed. Strings and varvalue cannot be arrays, array lengths and dimensions are greater than zero without leading zeros, and structures and enums cannot be arrays, though they may be held in containers, as in service definitions.",
             "type": "string",
             "pattern": "^(?:string|varvalue|(?:double|single|u?int(?:8|16|32|64)|cdouble|csingle|bool|[a-zA-Z](?:\\w*[a-zA-Z0-9])?(?:\\.[a-zA-Z](?:\\w*[a-zA-Z0-9])?)+)(?:\\[(?:[1-9][0-9]*[-,]?|\\*|[1-9][0-9]*(?:,[1-9][0-9]*)+)?\\])?)(?:\\{(?:list|int32|string)\\})?$",
-            "not": { "enum": ["varvalue"] }
+            "not": { "anyOf": [{ "enum": ["varvalue"] }, { "pattern": "\\n$" }] }
         },
 
         "envelope": {
-            "description": "A value with its type and metadata. Any JSON object with a property name starting with \"$\" is an envelope. It holds the value in exactly one of \"$value\" (the plain form) or \"$b64value\" (raw bytes). \"$type\" is optional where the service definition gives the type, and must then name that same type. Every other property starting with \"$\" is metadata, which readers ignore if they do not recognize it. Names starting with \"$robotraconteur-\" are reserved for this standard. An envelope must not directly hold another envelope: \"$value\" is always a plain form, though envelopes may appear deeper inside it, such as list items or struct fields.",
+            "description": "An envelope anywhere other than the document root: the rules of \"envelopeCommon\", without \"$schema\" and \"$robotraconteur-robdef\", which are only allowed at the root. Generated schemas use this definition for every value inside a document.",
+            "$ref": "#/$defs/envelopeCommon",
+            "properties": { "$schema": false, "$robotraconteur-robdef": false }
+        },
+        "envelopeCommon": {
+            "description": "The rules shared by the document root and every other envelope. A value with its type and metadata. Any JSON object with a property name starting with \"$\" is an envelope. It holds the value in exactly one of \"$value\" (the plain form) or \"$b64value\" (raw bytes). \"$type\" is optional where the service definition gives the type, and must then name that same type. Every other property starting with \"$\" is metadata, which readers ignore if they do not recognize it. Names starting with \"$robotraconteur-\" are reserved for this standard. An envelope must not directly hold another envelope: \"$value\" is always a plain form, though envelopes may appear deeper inside it, such as list items or struct fields.",
             "type": "object",
             "propertyNames": { "pattern": "^\\$" },
             "properties": {
@@ -58,19 +63,20 @@
             "enum": ["$message", "$messageentry", "$messageelement"]
         },
         "b64value": {
-            "description": "The value as base64 (RFC 4648, with padding) of its bytes in Robot Raconteur wire format: elements packed in order, little-endian, IEEE 754 for floating point, complex numbers as real then imaginary, bool as one byte of 0 or 1. Allowed for numeric scalars and arrays, and for namedarray scalars and arrays, which are stored as their flattened numeric elements. A scalar is one element, such as 8 bytes for a double. The byte count must be a multiple of the element size, and meet any fixed or maximum length. Gives exact transfer of floating point values whatever the JSON library's number handling, including NaN payloads and negative zero, and of 64-bit integers. It is also compact for large arrays. For a multidimensional array, use it in the inner \"array\".",
+            "description": "The value as base64 (RFC 4648, with padding) of its bytes in Robot Raconteur wire format: elements packed in order, little-endian, IEEE 754 for floating point, complex numbers as real then imaginary, bool as one byte of 0 or 1. Allowed for numeric scalars and arrays, and for namedarray scalars and arrays, which are stored as their flattened numeric elements. A scalar is one element, such as 8 bytes for a double. The byte count must be a multiple of the element size, and meet any fixed or maximum length. Gives exact transfer of floating point values whatever the JSON library's number handling, including NaN payloads and negative zero, and of 64-bit integers. It is also compact for large arrays. For a multidimensional array, use it in the inner \"array\". The pattern checks only the characters, so that validators can handle very large values; readers also check that the length is a multiple of 4, that the padding is correct, and that unused bits are zero.",
             "type": "string",
             "contentEncoding": "base64",
-            "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+            "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+            "not": { "pattern": "\\n$" }
         },
 
         "double": {
-            "description": "A 64-bit floating point number. Writers use the shortest decimal that reads back to the same value, so that finite values are not rounded. NaN and the infinities, which JSON cannot represent, are the strings \"NaN\", \"Infinity\" and \"-Infinity\". Where exact bits matter, such as NaN payloads, negative zero, or JSON libraries that round numbers, use \"$b64value\".",
+            "description": "A 64-bit floating point number. Writers use the shortest decimal that reads back to the same value, so that finite values are not rounded. NaN and the infinities, which JSON cannot represent, are the strings \"NaN\", \"Infinity\" and \"-Infinity\". Readers reject a number too large for a double, such as 1e400, and do not read it as infinity. Where exact bits matter, such as NaN payloads, negative zero, or JSON libraries that round numbers, use \"$b64value\".",
             "anyOf": [{ "type": "number" }, { "enum": ["NaN", "Infinity", "-Infinity"] }]
         },
         "single": {
-            "description": "A 32-bit floating point number, written as a JSON number. Writers use the shortest decimal that reads back to the same single value. Readers convert the decimal directly to single, not by way of double, since rounding twice gives a different single for some decimals. \"$b64value\" holds 4 bytes per element.",
-            "$ref": "#/$defs/double"
+            "description": "A 32-bit floating point number, written as a JSON number. Writers use the shortest decimal that reads back to the same single value. Readers convert the decimal directly to single, not by way of double, since rounding twice gives a different single for some decimals. NaN and the infinities are the strings \"NaN\", \"Infinity\" and \"-Infinity\". Readers reject a number too large for a single, such as 1e39, and do not read it as infinity; the limits here are the largest magnitude that rounds to a finite single. \"$b64value\" holds 4 bytes per element.",
+            "anyOf": [{ "type": "number", "minimum": -3.4028235677973366e38, "maximum": 3.4028235677973366e38 }, { "enum": ["NaN", "Infinity", "-Infinity"] }]
         },
         "int8": { "type": "integer", "minimum": -128, "maximum": 127 },
         "uint8": { "type": "integer", "minimum": 0, "maximum": 255 },
@@ -81,21 +87,21 @@
         "int64": {
             "description": "A signed 64-bit integer. Writers write a decimal string, since many JSON parsers lose precision above 2^53. Readers also accept a JSON integer from -(2^53-1) to 2^53-1, for hand-written documents. The value must be in the int64 range.",
             "anyOf": [
-                { "type": "string", "pattern": "^(?:0|-?[1-9][0-9]{0,18})$" },
+                { "type": "string", "pattern": "^(?:0|-?[1-9][0-9]{0,18})$", "not": { "pattern": "\\n$" } },
                 { "type": "integer", "minimum": -9007199254740991, "maximum": 9007199254740991 }
             ]
         },
         "uint64": {
             "description": "An unsigned 64-bit integer. Writers write a decimal string, since many JSON parsers lose precision above 2^53. Readers also accept a JSON integer from 0 to 2^53-1, for hand-written documents. The value must be in the uint64 range.",
             "anyOf": [
-                { "type": "string", "pattern": "^(?:0|[1-9][0-9]{0,19})$" },
+                { "type": "string", "pattern": "^(?:0|[1-9][0-9]{0,19})$", "not": { "pattern": "\\n$" } },
                 { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
             ]
         },
         "bool": { "type": "boolean" },
         "string": { "description": "A string. Robot Raconteur strings are UTF-8, so strings must not contain unpaired surrogates, such as \"\\ud800\".", "type": "string" },
         "cdouble": {
-            "description": "A complex number.",
+            "description": "A complex number of two doubles. It has no other properties.",
             "type": "object",
             "required": ["real", "imag"],
             "additionalProperties": false,
@@ -104,33 +110,52 @@
                 "imag": { "$ref": "#/$defs/double" }
             }
         },
-        "csingle": { "$ref": "#/$defs/cdouble" },
+        "csingle": {
+            "description": "A complex number of two singles. It has no other properties.",
+            "type": "object",
+            "required": ["real", "imag"],
+            "additionalProperties": false,
+            "properties": {
+                "real": { "$ref": "#/$defs/single" },
+                "imag": { "$ref": "#/$defs/single" }
+            }
+        },
 
         "array": {
             "description": "A one dimensional array of numbers, pods or namedarrays. Arrays must not be null. A schema generated for a specific type sets \"items\", and \"minItems\" and \"maxItems\" for fixed and maximum lengths.",
             "type": "array"
         },
         "multidimarray": {
-            "description": "A multidimensional array of numbers, pods or namedarrays. \"array\" holds the elements flattened in column-major (Fortran) order, and its length is the product of \"dims\", which must not exceed 4294967295. It may be an envelope, for \"$b64value\". Multidimensional arrays must not be null. For a fixed size multidimensional field of a pod or namedarray, readers also accept the flattened array alone.",
+            "description": "A multidimensional array of numbers, pods or namedarrays. \"array\" holds the elements flattened in column-major (Fortran) order, and its length is the product of \"dims\", which must not exceed 4294967295. \"array\" may be an envelope, such as for \"$b64value\"; its \"$type\", if given, is the element type as a variable length array, such as \"double[]\". The object has no other properties. Multidimensional arrays must not be null. For a fixed size multidimensional field of a pod or namedarray, readers also accept the flattened array alone.",
             "type": "object",
             "required": ["dims", "array"],
             "additionalProperties": false,
             "properties": {
                 "dims": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/uint32" } },
-                "array": { "anyOf": [{ "type": "array" }, { "$ref": "#/$defs/envelope" }] }
+                "array": { "anyOf": [{ "type": "array" }, { "$ref": "#/$defs/envelope", "properties": { "$type": { "$ref": "#/$defs/typeString" } } }] }
             }
         },
 
         "structure": {
-            "description": "A structure, pod or namedarray: an object with one property for each field, named as in the service definition. Property order is not significant. Writers include every field, and readers reject a missing field. Readers ignore properties that are not fields of the type, so that documents written with a newer service definition that adds fields can still be read. Structures may be null, pods and namedarrays may not. Generated schemas set \"properties\" and \"required\".",
-            "type": "object",
-            "propertyNames": { "pattern": "^[a-zA-Z](?:\\w*[a-zA-Z0-9])?$" }
+            "description": "A structure, or null: an object with one property for each field, named as in the service definition. Property order is not significant. Writers include every field, and readers reject a missing field. Readers ignore properties that are not fields of the type, so that documents written with a newer service definition that adds fields can still be read. Generated schemas set \"properties\" and \"required\".",
+            "type": ["object", "null"],
+            "propertyNames": { "pattern": "^[a-zA-Z](?:\\w*[a-zA-Z0-9])?$", "not": { "pattern": "\\n$" } }
         },
-        "enum": {
-            "description": "An enum value. Writers write the name, or the number if it has no name in the definition. Readers accept the name, the number, or { \"value\": number, \"name\": name } with \"name\" optional, and use the number if both are given.",
+        "pod": {
+            "description": "A pod: an object with one property for each field, with the same rules as a structure, except that a pod must not be null.",
+            "type": "object",
+            "propertyNames": { "pattern": "^[a-zA-Z](?:\\w*[a-zA-Z0-9])?$", "not": { "pattern": "\\n$" } }
+        },
+        "namedarray": {
+            "description": "A namedarray in plain form: an object with one property for each field, with the same rules as a structure, except that a namedarray must not be null. It may instead be an envelope with \"$b64value\".",
+            "type": "object",
+            "propertyNames": { "pattern": "^[a-zA-Z](?:\\w*[a-zA-Z0-9])?$", "not": { "pattern": "\\n$" } }
+        },
+        "enumValue": {
+            "description": "An enum value. Writers write the name, or the number if it has no name in the definition. Readers accept the name, the number, or { \"value\": number, \"name\": name } with \"name\" optional and no other properties. Readers use the number if both are given: \"name\" is a note for people, and is not checked against the definition.",
             "anyOf": [
                 { "$ref": "#/$defs/int32" },
-                { "type": "string", "pattern": "^[a-zA-Z](?:\\w*[a-zA-Z0-9])?$" },
+                { "type": "string", "pattern": "^[a-zA-Z](?:\\w*[a-zA-Z0-9])?$", "not": { "pattern": "\\n$" } },
                 {
                     "type": "object",
                     "required": ["value"],
@@ -147,15 +172,15 @@
             "description": "A list, or null.",
             "type": ["array", "null"]
         },
-        "map_int32": {
+        "mapInt32": {
             "description": "A map with int32 keys, or null. Keys are written as decimal strings.",
             "type": ["object", "null"],
-            "propertyNames": { "pattern": "^(?:0|-?[1-9][0-9]{0,9})$" }
+            "propertyNames": { "pattern": "^(?:0|-?[1-9][0-9]{0,9})$", "not": { "pattern": "\\n$" } }
         },
-        "map_string": {
+        "mapString": {
             "description": "A map with string keys, or null. So that a map cannot be taken for an envelope, a key whose first character is \"$\" or \"%\" is written with that character percent-encoded, as in service path indexes: \"$units\" is written \"%24units\" and \"%rate\" is written \"%25rate\". Other keys are written unchanged. Readers decode the first three characters of a key that starts with \"%\".",
             "type": ["object", "null"],
-            "propertyNames": { "pattern": "^(?:%2[45]|(?![$%]))" }
+            "propertyNames": { "pattern": "^(?:%2[45]|[^$%]|$)" }
         },
 
         "varvalue": {
@@ -169,20 +194,21 @@
         "nodeId": {
             "description": "A NodeID as a UUID string. Writers use the braced form of NodeID::ToString(), such as \"{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c}\". Readers also accept it without braces.",
             "type": "string",
-            "pattern": "^(?:\\{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$"
+            "pattern": "^(?:\\{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\}|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+            "not": { "pattern": "\\n$" }
         },
         "extended": {
             "description": "The Extended field of a message, entry or element: its bytes as base64.",
             "$ref": "#/$defs/b64value"
         },
         "flags": {
-            "description": "The flags byte, as sent on the wire. Optional. Without it, a writer serializing the message sets the flags from the fields present. With it, the fields the flags call for must be present, so that a captured message can be stored exactly. Bits without a field, such as UNRELIABLE (0x08) in the message flags, can only be given here.",
+            "description": "The flags byte, as sent on the wire. Optional. Without it, a reader serializing the message sets the flags from the properties present. With it, the flag of every property present must be set. A flag may be set without its property, and the field then has its default value, empty or zero. Stating the flags lets a captured message be stored exactly. Bits without a field, such as UNRELIABLE (0x08) in the message flags, can only be given here.",
             "type": "integer",
             "minimum": 0,
             "maximum": 255
         },
         "message": {
-            "description": "JSON Message Profile. A Robot Raconteur message in logical form: its header fields and entries, without the sizes and counts that serialization computes. Field names follow the message standard. Message version 2 and version 4 messages use the same form.",
+            "description": "JSON Message Profile. A Robot Raconteur message in logical form: its header fields and entries, without the sizes and counts that serialization computes. Field names follow the message standard. Message version 2 and version 4 messages use the same form. The objects of a message, its header, entries, elements and string table entries, have only the properties defined here, and readers reject any other.",
             "type": "object",
             "required": ["Header", "Entries"],
             "additionalProperties": false,
@@ -239,11 +265,11 @@
             }
         },
         "messageElement": {
-            "description": "A message element. ElementType is the numeric data type code. Data depends on it: null for void (0); a string for string (11); for numeric types, an array of numbers in the plain form of that type, or an envelope with \"$b64value\", and always an array even for a scalar; and for nested types (101, 102, 103, 108, 109, 110, 111, 115, 116, 117), an array of message elements. Codes that are never sent (104 to 106 and 112 to 114) are not allowed. Since every element states its type, a message can be decoded without service definitions. Readers reject elements nested more than 512 deep, as the core does.",
+            "description": "A message element. An element has a name, as ElementName or ElementNameCode, or an ElementNumber, not both. ElementType is the numeric data type code. Data depends on it: null for void (0); a string for string (11); for numeric types, an array of numbers in the plain form of that type, or an envelope with \"$b64value\", and always an array even for a scalar; and for nested types (101, 102, 103, 108, 109, 110, 111, 115, 116, 117), an array of message elements. Codes that are never sent (104 to 106 and 112 to 114) are not allowed. Since every element states its type, a message can be decoded without service definitions. Readers reject elements nested more than 512 deep, as the core does.",
             "type": "object",
             "required": ["ElementType", "Data"],
             "additionalProperties": false,
-            "not": { "required": ["ElementName", "ElementNumber"] },
+            "not": { "required": ["ElementNumber"], "anyOf": [{ "required": ["ElementName"] }, { "required": ["ElementNameCode"] }] },
             "properties": {
                 "ElementFlags": { "$ref": "#/$defs/flags" },
                 "ElementName": { "type": "string" },
@@ -257,36 +283,40 @@
                 "Data": true
             },
             "allOf": [
-                { "if": { "properties": { "ElementType": { "const": 0 } } }, "then": { "properties": { "Data": { "type": "null" } } } },
-                { "if": { "properties": { "ElementType": { "const": 11 } } }, "then": { "properties": { "Data": { "type": "string" } } } },
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 0 } } }, "then": { "properties": { "Data": { "type": "null" } } } },
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 11 } } }, "then": { "properties": { "Data": { "type": "string" } } } },
                 {
-                    "if": { "properties": { "ElementType": { "enum": [101, 102, 103, 108, 109, 110, 111, 115, 116, 117] } } },
+                    "if": { "required": ["ElementType"], "properties": { "ElementType": { "enum": [101, 102, 103, 108, 109, 110, 111, 115, 116, 117] } } },
                     "then": { "properties": { "Data": { "type": "array", "items": { "$ref": "#/$defs/messageElement" } } } }
                 },
-                { "if": { "properties": { "ElementType": { "enum": [1, 2] } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/double" } } } },
-                { "if": { "properties": { "ElementType": { "const": 3 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/int8" } } } },
-                { "if": { "properties": { "ElementType": { "const": 4 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/uint8" } } } },
-                { "if": { "properties": { "ElementType": { "const": 5 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/int16" } } } },
-                { "if": { "properties": { "ElementType": { "const": 6 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/uint16" } } } },
-                { "if": { "properties": { "ElementType": { "const": 7 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/int32" } } } },
-                { "if": { "properties": { "ElementType": { "const": 8 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/uint32" } } } },
-                { "if": { "properties": { "ElementType": { "const": 9 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/int64" } } } },
-                { "if": { "properties": { "ElementType": { "const": 10 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/uint64" } } } },
-                { "if": { "properties": { "ElementType": { "enum": [12, 13] } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/cdouble" } } } },
-                { "if": { "properties": { "ElementType": { "const": 14 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/bool" } } } }
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 1 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/double" } } } },
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 2 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/single" } } } },
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 3 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/int8" } } } },
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 4 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/uint8" } } } },
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 5 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/int16" } } } },
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 6 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/uint16" } } } },
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 7 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/int32" } } } },
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 8 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/uint32" } } } },
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 9 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/int64" } } } },
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 10 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/uint64" } } } },
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 12 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/cdouble" } } } },
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 13 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/csingle" } } } },
+                { "if": { "required": ["ElementType"], "properties": { "ElementType": { "const": 14 } } }, "then": { "properties": { "Data": { "$ref": "#/$defs/elementData/$defs/bool" } } } }
             ]
         },
         "elementData": {
-            "description": "The Data of a numeric message element: an array in the plain form of the element type, or an envelope with \"$b64value\".",
+            "description": "The Data of a numeric message element: an array in the plain form of the element type, or an envelope with \"$b64value\". The definitions inside it give the form for each element type.",
+            "anyOf": [{ "type": "array" }, { "$ref": "#/$defs/elementData/$defs/b64" }],
             "$defs": {
                 "b64": {
-                    "description": "An envelope with \"$b64value\". It may hold metadata, as any envelope may, but not \"$value\" or \"$type\", since ElementType gives the type.",
+                    "description": "An envelope with \"$b64value\". It may hold metadata, as any envelope may, but not \"$value\" or \"$type\", since ElementType gives the type, and not \"$schema\" or \"$robotraconteur-robdef\", which are only allowed at the document root.",
                     "type": "object",
                     "required": ["$b64value"],
-                    "propertyNames": { "pattern": "^\\$", "not": { "enum": ["$value", "$type"] } },
+                    "propertyNames": { "pattern": "^\\$", "not": { "enum": ["$value", "$type", "$schema", "$robotraconteur-robdef"] } },
                     "properties": { "$b64value": { "$ref": "#/$defs/b64value" } }
                 },
                 "double": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/double" } }, { "$ref": "#/$defs/elementData/$defs/b64" }] },
+                "single": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/single" } }, { "$ref": "#/$defs/elementData/$defs/b64" }] },
                 "int8": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/int8" } }, { "$ref": "#/$defs/elementData/$defs/b64" }] },
                 "uint8": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/uint8" } }, { "$ref": "#/$defs/elementData/$defs/b64" }] },
                 "int16": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/int16" } }, { "$ref": "#/$defs/elementData/$defs/b64" }] },
@@ -296,6 +326,7 @@
                 "int64": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/int64" } }, { "$ref": "#/$defs/elementData/$defs/b64" }] },
                 "uint64": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/uint64" } }, { "$ref": "#/$defs/elementData/$defs/b64" }] },
                 "cdouble": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/cdouble" } }, { "$ref": "#/$defs/elementData/$defs/b64" }] },
+                "csingle": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/csingle" } }, { "$ref": "#/$defs/elementData/$defs/b64" }] },
                 "bool": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/bool" } }, { "$ref": "#/$defs/elementData/$defs/b64" }] }
             }
         }

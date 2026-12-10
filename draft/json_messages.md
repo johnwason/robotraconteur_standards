@@ -20,6 +20,8 @@ A message, message entry, or message element is held in an envelope whose `$type
 
 The form gives the logical content of messages, as described in the [Framework Architecture Standard](framework_architecture.md), [Message Version 2 Serialization Format](message_v2.md), and [Message Version 4 Serialization Format](message_v4.md). Sizes, counts, and the format version are not included, since serialization computes them, so messages of both versions are written in the same form. Property names are the field names of those standards.
 
+The objects of a message, which are the message, its header, entries, elements, and string table entries, have only the properties given below. Readers must reject any other property, including metadata, which is only allowed in envelopes. A property can therefore only be added to these objects in a new major version of the encoding.
+
 A reader that does not implement this profile must reject a document whose root `$type` is `$message`, `$messageentry`, or `$messageelement`, with an error that says the profile is not supported.
 
 Unlike values, message elements state their own types, so they can be decoded without service definitions.
@@ -85,7 +87,7 @@ A NodeID is a UUID string. Writers use the braced form, such as `{6f1a3c2e-0b4d-
 | `Extended` | base64 | EXTENDED |
 | `Data` | See below | Always present |
 
-An element has `ElementName` or `ElementNumber`, not both. The envelope with `$b64value` in `Data` may hold metadata, as any envelope may, but not `$value` or `$type`, since `ElementType` gives the type. `ElementType` must be a code that is sent in messages: 0 to 14, 101 to 103, 108 to 111, or 115 to 117. `Data` depends on `ElementType`:
+An element has a name, as `ElementName` or `ElementNameCode`, or an `ElementNumber`, not both. The envelope with `$b64value` in `Data` may hold metadata, as any envelope may, but not `$value` or `$type`, since `ElementType` gives the type, and not `$schema` or `$robotraconteur-robdef`, which are only allowed at the document root. `ElementType` must be a code that is sent in messages: 0 to 14, 101 to 103, 108 to 111, or 115 to 117. `Data` depends on `ElementType`:
 
 | `ElementType` | `Data` |
 | --- | --- |
@@ -117,6 +119,8 @@ Each property in the tables above is present when its flag is set. A writer that
 
 A reader serializing a message uses `MessageFlags`, `EntryFlags`, or `ElementFlags` if present, and otherwise the derived flags.
 
+When the flags are stated, the flag of every property present must be set, and readers must reject the message otherwise. MULTIPLE_ENTRIES is not checked against the number of entries. A flag may be set without its property: the field then has its default value, an empty string, zero, or an all-zero NodeID. Stated `ElementFlags` must not have ELEMENT_NUMBER together with ELEMENT_NAME_STR or ELEMENT_NAME_CODE.
+
 Writers may instead leave out empty strings, and an `Error` of 0, for readability. The message then has the same content, but its version 4 serialization may differ, and the derived flags may lack flags that version 2 serialization requires. A reader serializing such a message to version 2 must use the version 2 flags for every header, entry, and element that does not state its flags:
 
 * Header: ROUTING_INFO, ENDPOINT_INFO, META_INFO, and MULTIPLE_ENTRIES.
@@ -130,5 +134,7 @@ A reader that holds messages independently of the serialization version, as Robo
 In addition to the checks of the [JSON Encoding Standard](json_encoding.md#readers-and-writers), readers of this profile must check that:
 
 * `ElementType` is a code that is sent in messages.
-* An element does not have both `ElementName` and `ElementNumber`.
+* An element does not have `ElementNumber` together with `ElementName` or `ElementNameCode`, as properties or as stated `ElementFlags`.
+* Stated `MessageFlags`, `EntryFlags`, and `ElementFlags` include the flag of every property present. JSON Schema cannot check this.
 * `Data` matches `ElementType`.
+* The objects of a message have no properties other than those of this profile.
