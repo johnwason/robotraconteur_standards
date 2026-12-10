@@ -6,7 +6,7 @@
     "allOf": [{ "$ref": "#/$defs/envelopeCommon" }],
     "required": ["$type"],
     "properties": {
-        "$schema": { "type": "string", "format": "uri-reference", "description": "The URI of a JSON Schema for the document. Writers should give the URI of this schema, which identifies the document as Robot Raconteur JSON and gives the version of the encoding. Readers reject a URI under https://robotraconteur.com/schemas/json/ whose major version they do not support, so this schema accepts such a URI only for major version 1.", "if": { "pattern": "^https://robotraconteur\\.com/schemas/json/" }, "then": { "pattern": "^https://robotraconteur\\.com/schemas/json/1\\." } },
+        "$schema": { "type": "string", "format": "uri-reference", "description": "The URI of a JSON Schema for the document, which may be a relative reference, such as the path of a schema generated for the type of the document. Writers should give the URI of this schema, which identifies the document as Robot Raconteur JSON and gives the version of the encoding. Readers reject a URI under https://robotraconteur.com/schemas/json/ whose major version they do not support, so this schema accepts such a URI only for major version 1.", "if": { "pattern": "^https://robotraconteur\\.com/schemas/json/" }, "then": { "pattern": "^https://robotraconteur\\.com/schemas/json/1\\.[0-9]+/" } },
         "$robotraconteur-robdef": { "$ref": "#/$defs/robdefs" }
     },
     "$defs": {
@@ -35,13 +35,14 @@
                 "$type": { "anyOf": [{ "$ref": "#/$defs/typeString" }, { "$ref": "#/$defs/messageTypeName" }] },
                 "$value": {
                     "description": "The plain form of the value. It must not itself be an envelope: metadata and \"$type\" go in this envelope, not in a second one inside it.",
-                    "not": { "type": "object", "not": { "propertyNames": { "not": { "pattern": "^\\$" } } } }
+                    "if": { "type": "object" },
+                    "then": { "propertyNames": { "pattern": "^(?:[^$]|$)" } }
                 },
                 "$b64value": { "$ref": "#/$defs/b64value" }
             },
             "oneOf": [
-                { "required": ["$value"], "not": { "required": ["$b64value"] } },
-                { "required": ["$b64value"], "not": { "required": ["$value"] } }
+                { "required": ["$value"] },
+                { "required": ["$b64value"] }
             ],
             "allOf": [
                 {

@@ -1,0 +1,344 @@
+[
+    {
+        "description": "double",
+        "def": "double",
+        "tests": [
+            {"description": "0", "data": 0, "valid": true},
+            {"description": "-1.5", "data": -1.5, "valid": true},
+            {"description": "1e+300", "data": 1e+300, "valid": true},
+            {"description": "NaN", "data": "NaN", "valid": true},
+            {"description": "Infinity", "data": "Infinity", "valid": true},
+            {"description": "-Infinity", "data": "-Infinity", "valid": true},
+            {"description": "nan", "data": "nan", "valid": false},
+            {"description": "inf", "data": "inf", "valid": false},
+            {"description": "+Infinity", "data": "+Infinity", "valid": false},
+            {"description": "1.5", "data": "1.5", "valid": false},
+            {"description": "null", "data": null, "valid": false},
+            {"description": "true", "data": true, "valid": false}
+        ]
+    },
+    {
+        "description": "single",
+        "def": "single",
+        "tests": [
+            {"description": "0", "data": 0, "valid": true},
+            {"description": "-1.5", "data": -1.5, "valid": true},
+            {"description": "3.4028234e+38", "data": 3.4028234e+38, "valid": true},
+            {"description": "3.4028235e+38", "data": 3.4028235e+38, "valid": true},
+            {"description": "-3.4028235e+38", "data": -3.4028235e+38, "valid": true},
+            {"description": "NaN", "data": "NaN", "valid": true},
+            {"description": "Infinity", "data": "Infinity", "valid": true},
+            {"description": "-Infinity", "data": "-Infinity", "valid": true},
+            {"description": "3.4028235677973366e+38", "data": 3.4028235677973366e+38, "valid": false},
+            {"description": "-3.4028235677973366e+38", "data": -3.4028235677973366e+38, "valid": false},
+            {"description": "1e+39", "data": 1e+39, "valid": false},
+            {"description": "1.5", "data": "1.5", "valid": false},
+            {"description": "null", "data": null, "valid": false}
+        ]
+    },
+    {
+        "description": "int8",
+        "def": "int8",
+        "tests": [
+            {"description": "-128", "data": -128, "valid": true},
+            {"description": "0", "data": 0, "valid": true},
+            {"description": "127", "data": 127, "valid": true},
+            {"description": "-129", "data": -129, "valid": false},
+            {"description": "128", "data": 128, "valid": false},
+            {"description": "1.5", "data": 1.5, "valid": false},
+            {"description": "1", "data": "1", "valid": false},
+            {"description": "true", "data": true, "valid": false}
+        ]
+    },
+    {
+        "description": "uint8",
+        "def": "uint8",
+        "tests": [
+            {"description": "0", "data": 0, "valid": true},
+            {"description": "255", "data": 255, "valid": true},
+            {"description": "-1", "data": -1, "valid": false},
+            {"description": "256", "data": 256, "valid": false}
+        ]
+    },
+    {
+        "description": "int16",
+        "def": "int16",
+        "tests": [
+            {"description": "-32768", "data": -32768, "valid": true},
+            {"description": "32767", "data": 32767, "valid": true},
+            {"description": "-32769", "data": -32769, "valid": false},
+            {"description": "32768", "data": 32768, "valid": false}
+        ]
+    },
+    {
+        "description": "uint16",
+        "def": "uint16",
+        "tests": [
+            {"description": "0", "data": 0, "valid": true},
+            {"description": "65535", "data": 65535, "valid": true},
+            {"description": "-1", "data": -1, "valid": false},
+            {"description": "65536", "data": 65536, "valid": false}
+        ]
+    },
+    {
+        "description": "int32",
+        "def": "int32",
+        "tests": [
+            {"description": "-2147483648", "data": -2147483648, "valid": true},
+            {"description": "2147483647", "data": 2147483647, "valid": true},
+            {"description": "-2147483649", "data": -2147483649, "valid": false},
+            {"description": "2147483648", "data": 2147483648, "valid": false}
+        ]
+    },
+    {
+        "description": "uint32",
+        "def": "uint32",
+        "tests": [
+            {"description": "0", "data": 0, "valid": true},
+            {"description": "4294967295", "data": 4294967295, "valid": true},
+            {"description": "-1", "data": -1, "valid": false},
+            {"description": "4294967296", "data": 4294967296, "valid": false}
+        ]
+    },
+    {
+        "description": "int64",
+        "def": "int64",
+        "tests": [
+            {"description": "0", "data": "0", "valid": true},
+            {"description": "-9223372036854775808", "data": "-9223372036854775808", "valid": true},
+            {"description": "9223372036854775807", "data": "9223372036854775807", "valid": true},
+            {"description": "-9007199254740991", "data": -9007199254740991, "valid": true},
+            {"description": "9007199254740991", "data": 9007199254740991, "valid": true},
+            {"description": "0", "data": 0, "valid": true},
+            {"description": "-0", "data": "-0", "valid": false},
+            {"description": "+1", "data": "+1", "valid": false},
+            {"description": "01", "data": "01", "valid": false},
+            {"description": "1.0", "data": "1.0", "valid": false},
+            {"description": "1e3", "data": "1e3", "valid": false},
+            {"description": "' 1'", "data": " 1", "valid": false},
+            {"description": "'1\\n'", "data": "1\n", "valid": false},
+            {"description": "''", "data": "", "valid": false},
+            {"description": "12345678901234567890", "data": "12345678901234567890", "valid": false},
+            {"description": "9007199254740992", "data": 9007199254740992, "valid": false},
+            {"description": "-9007199254740992", "data": -9007199254740992, "valid": false},
+            {"description": "1.5", "data": 1.5, "valid": false}
+        ]
+    },
+    {
+        "description": "uint64",
+        "def": "uint64",
+        "tests": [
+            {"description": "0", "data": "0", "valid": true},
+            {"description": "18446744073709551615", "data": "18446744073709551615", "valid": true},
+            {"description": "0", "data": 0, "valid": true},
+            {"description": "9007199254740991", "data": 9007199254740991, "valid": true},
+            {"description": "-1", "data": "-1", "valid": false},
+            {"description": "01", "data": "01", "valid": false},
+            {"description": "'1\\n'", "data": "1\n", "valid": false},
+            {"description": "123456789012345678901", "data": "123456789012345678901", "valid": false},
+            {"description": "-1", "data": -1, "valid": false},
+            {"description": "9007199254740992", "data": 9007199254740992, "valid": false}
+        ]
+    },
+    {
+        "description": "bool",
+        "def": "bool",
+        "tests": [
+            {"description": "true", "data": true, "valid": true},
+            {"description": "false", "data": false, "valid": true},
+            {"description": "0", "data": 0, "valid": false},
+            {"description": "1", "data": 1, "valid": false},
+            {"description": "true", "data": "true", "valid": false},
+            {"description": "null", "data": null, "valid": false}
+        ]
+    },
+    {
+        "description": "cdouble",
+        "def": "cdouble",
+        "tests": [
+            {"description": "{\"real\": 1.0, \"imag\": -0.5}", "data": {"real": 1.0, "imag": -0.5}, "valid": true},
+            {"description": "{\"real\": \"NaN\", \"imag\": \"Infinity\"}", "data": {"real": "NaN", "imag": "Infinity"}, "valid": true},
+            {"description": "{\"real\": 1.0}", "data": {"real": 1.0}, "valid": false},
+            {"description": "{\"real\": 1, \"imag\": 2, \"x\": 3}", "data": {"real": 1, "imag": 2, "x": 3}, "valid": false},
+            {"description": "[1, 2]", "data": [1, 2], "valid": false},
+            {"description": "{\"real\": \"1\", \"imag\": 2}", "data": {"real": "1", "imag": 2}, "valid": false}
+        ]
+    },
+    {
+        "description": "csingle",
+        "def": "csingle",
+        "tests": [
+            {"description": "{\"real\": 1.0, \"imag\": -0.5}", "data": {"real": 1.0, "imag": -0.5}, "valid": true},
+            {"description": "{\"real\": 1e+39, \"imag\": 0}", "data": {"real": 1e+39, "imag": 0}, "valid": false},
+            {"description": "{\"imag\": 0}", "data": {"imag": 0}, "valid": false}
+        ]
+    },
+    {
+        "description": "array",
+        "def": "array",
+        "tests": [
+            {"description": "[]", "data": [], "valid": true},
+            {"description": "[1, 2, 3]", "data": [1, 2, 3], "valid": true},
+            {"description": "null", "data": null, "valid": false},
+            {"description": "{\"dims\": [1], \"array\": [1]}", "data": {"dims": [1], "array": [1]}, "valid": false},
+            {"description": "1", "data": 1, "valid": false}
+        ]
+    },
+    {
+        "description": "multidimarray",
+        "def": "multidimarray",
+        "tests": [
+            {"description": "{\"dims\": [2, 3], \"array\": [1, 2, 3, 4, 5, 6]}", "data": {"dims": [2, 3], "array": [1, 2, 3, 4, 5, 6]}, "valid": true},
+            {"description": "{\"dims\": [0], \"array\": []}", "data": {"dims": [0], "array": []}, "valid": true},
+            {"description": "{\"dims\": [2], \"array\": {\"$b64value\": \"AAAA\"}}", "data": {"dims": [2], "array": {"$b64value": "AAAA"}}, "valid": true},
+            {"description": "{\"dims\": [2], \"array\": {\"$type\": \"double[]\", \"$value\": [1, 2]}}", "data": {"dims": [2], "array": {"$type": "double[]", "$value": [1, 2]}}, "valid": true},
+            {"description": "null", "data": null, "valid": false},
+            {"description": "[1, 2]", "data": [1, 2], "valid": false},
+            {"description": "{\"dims\": [], \"array\": []}", "data": {"dims": [], "array": []}, "valid": false},
+            {"description": "{\"dims\": [2]}", "data": {"dims": [2]}, "valid": false},
+            {"description": "{\"array\": [1, 2]}", "data": {"array": [1, 2]}, "valid": false},
+            {"description": "{\"dims\": [-1], \"array\": []}", "data": {"dims": [-1], "array": []}, "valid": false},
+            {"description": "{\"dims\": [4294967296], \"array\": []}", "data": {"dims": [4294967296], "array": []}, "valid": false},
+            {"description": "{\"dims\": [2], \"array\": [1, 2], \"order\": \"C\"}", "data": {"dims": [2], "array": [1, 2], "order": "C"}, "valid": false},
+            {"description": "{\"dims\": [2], \"array\": null}", "data": {"dims": [2], "array": null}, "valid": false},
+            {"description": "{\"dims\": [2], \"array\": {\"$type\": \"$message\", \"$value\": [1, 2]}}", "data": {"dims": [2], "array": {"$type": "$message", "$value": [1, 2]}}, "valid": false},
+            {"description": "{\"dims\": [2], \"array\": {\"$schema\": \"x\", \"$value\": [1, 2]}}", "data": {"dims": [2], "array": {"$schema": "x", "$value": [1, 2]}}, "valid": false}
+        ]
+    },
+    {
+        "description": "structure",
+        "def": "structure",
+        "tests": [
+            {"description": "null", "data": null, "valid": true},
+            {"description": "{}", "data": {}, "valid": true},
+            {"description": "{\"time\": 1.5, \"robot_position\": [0.1, 0.2]}", "data": {"time": 1.5, "robot_position": [0.1, 0.2]}, "valid": true},
+            {"description": "{\"a\": 1, \"b_c\": 2, \"D2\": 3}", "data": {"a": 1, "b_c": 2, "D2": 3}, "valid": true},
+            {"description": "[1]", "data": [1], "valid": false},
+            {"description": "1", "data": 1, "valid": false},
+            {"description": "{\"a_\": 1}", "data": {"a_": 1}, "valid": false},
+            {"description": "{\"_a\": 1}", "data": {"_a": 1}, "valid": false},
+            {"description": "{\"1a\": 1}", "data": {"1a": 1}, "valid": false},
+            {"description": "{\"a-b\": 1}", "data": {"a-b": 1}, "valid": false},
+            {"description": "{\"a\\n\": 1}", "data": {"a\n": 1}, "valid": false},
+            {"description": "{\"x\": 1, \"$units\": \"s\"}", "data": {"x": 1, "$units": "s"}, "valid": false},
+            {"description": "{\"caf\\u00e9\": 1}", "data": {"caf\u00e9": 1}, "valid": false}
+        ]
+    },
+    {
+        "description": "pod",
+        "def": "pod",
+        "tests": [
+            {"description": "{\"a\": 1}", "data": {"a": 1}, "valid": true},
+            {"description": "null", "data": null, "valid": false},
+            {"description": "{\"a_\": 1}", "data": {"a_": 1}, "valid": false},
+            {"description": "[1]", "data": [1], "valid": false}
+        ]
+    },
+    {
+        "description": "namedarray",
+        "def": "namedarray",
+        "tests": [
+            {"description": "{\"x\": 0.5, \"y\": 0, \"z\": 1.2}", "data": {"x": 0.5, "y": 0, "z": 1.2}, "valid": true},
+            {"description": "null", "data": null, "valid": false},
+            {"description": "{\"x_\": 1}", "data": {"x_": 1}, "valid": false},
+            {"description": "[1, 2, 3]", "data": [1, 2, 3], "valid": false}
+        ]
+    },
+    {
+        "description": "enum",
+        "def": "enumValue",
+        "tests": [
+            {"description": "jog", "data": "jog", "valid": true},
+            {"description": "7", "data": 7, "valid": true},
+            {"description": "-1", "data": -1, "valid": true},
+            {"description": "{\"value\": 2, \"name\": \"jog\"}", "data": {"value": 2, "name": "jog"}, "valid": true},
+            {"description": "{\"value\": 2}", "data": {"value": 2}, "valid": true},
+            {"description": "jog_", "data": "jog_", "valid": false},
+            {"description": "2jog", "data": "2jog", "valid": false},
+            {"description": "'jog\\n'", "data": "jog\n", "valid": false},
+            {"description": "1.5", "data": 1.5, "valid": false},
+            {"description": "2147483648", "data": 2147483648, "valid": false},
+            {"description": "null", "data": null, "valid": false},
+            {"description": "{\"name\": \"jog\"}", "data": {"name": "jog"}, "valid": false},
+            {"description": "{\"value\": 2, \"name\": 3}", "data": {"value": 2, "name": 3}, "valid": false},
+            {"description": "{\"value\": 2, \"note\": \"x\"}", "data": {"value": 2, "note": "x"}, "valid": false},
+            {"description": "{\"value\": \"jog\"}", "data": {"value": "jog"}, "valid": false}
+        ]
+    },
+    {
+        "description": "list",
+        "def": "list",
+        "tests": [
+            {"description": "null", "data": null, "valid": true},
+            {"description": "[]", "data": [], "valid": true},
+            {"description": "[1, \"a\", null]", "data": [1, "a", null], "valid": true},
+            {"description": "{}", "data": {}, "valid": false},
+            {"description": "1", "data": 1, "valid": false}
+        ]
+    },
+    {
+        "description": "map with int32 keys",
+        "def": "mapInt32",
+        "tests": [
+            {"description": "null", "data": null, "valid": true},
+            {"description": "{}", "data": {}, "valid": true},
+            {"description": "{\"0\": 1, \"-5\": 2, \"2147483647\": 3}", "data": {"0": 1, "-5": 2, "2147483647": 3}, "valid": true},
+            {"description": "[]", "data": [], "valid": false},
+            {"description": "{\"a\": 1}", "data": {"a": 1}, "valid": false},
+            {"description": "{\"01\": 1}", "data": {"01": 1}, "valid": false},
+            {"description": "{\"-0\": 1}", "data": {"-0": 1}, "valid": false},
+            {"description": "{\"+1\": 1}", "data": {"+1": 1}, "valid": false},
+            {"description": "{\"1.0\": 1}", "data": {"1.0": 1}, "valid": false},
+            {"description": "{\"12345678901\": 1}", "data": {"12345678901": 1}, "valid": false},
+            {"description": "{\"1\\n\": 1}", "data": {"1\n": 1}, "valid": false},
+            {"description": "{\"\": 1}", "data": {"": 1}, "valid": false}
+        ]
+    },
+    {
+        "description": "map with string keys",
+        "def": "mapString",
+        "tests": [
+            {"description": "null", "data": null, "valid": true},
+            {"description": "{}", "data": {}, "valid": true},
+            {"description": "{\"serial\": 1, \"%24units\": 2, \"%25rate\": 3, \"a$b%c\": 4, \"\": 5, \"\\n\": 6}", "data": {"serial": 1, "%24units": 2, "%25rate": 3, "a$b%c": 4, "": 5, "\n": 6}, "valid": true},
+            {"description": "[]", "data": [], "valid": false},
+            {"description": "{\"$units\": 1}", "data": {"$units": 1}, "valid": false},
+            {"description": "{\"%rate\": 1}", "data": {"%rate": 1}, "valid": false},
+            {"description": "{\"%\": 1}", "data": {"%": 1}, "valid": false},
+            {"description": "{\"%2\": 1}", "data": {"%2": 1}, "valid": false},
+            {"description": "{\"%26x\": 1}", "data": {"%26x": 1}, "valid": false}
+        ]
+    },
+    {
+        "description": "varvalue",
+        "def": "varvalue",
+        "tests": [
+            {"description": "null", "data": null, "valid": true},
+            {"description": "{\"$type\": \"double[]\", \"$value\": [1.0, 2.0]}", "data": {"$type": "double[]", "$value": [1.0, 2.0]}, "valid": true},
+            {"description": "{\"$type\": \"double[]\", \"$b64value\": \"AAAAAAAA+D8=\"}", "data": {"$type": "double[]", "$b64value": "AAAAAAAA+D8="}, "valid": true},
+            {"description": "{\"$type\": \"varvalue{list}\", \"$value\": [null]}", "data": {"$type": "varvalue{list}", "$value": [null]}, "valid": true},
+            {"description": "{\"$type\": \"string\", \"$value\": \"a\", \"$note\": 1}", "data": {"$type": "string", "$value": "a", "$note": 1}, "valid": true},
+            {"description": "1.5", "data": 1.5, "valid": false},
+            {"description": "a", "data": "a", "valid": false},
+            {"description": "[1]", "data": [1], "valid": false},
+            {"description": "{\"$value\": 1.5}", "data": {"$value": 1.5}, "valid": false},
+            {"description": "{\"type\": \"double\", \"value\": 1.5}", "data": {"type": "double", "value": 1.5}, "valid": false},
+            {"description": "{\"$type\": \"varvalue\", \"$value\": null}", "data": {"$type": "varvalue", "$value": null}, "valid": false},
+            {"description": "{\"$type\": \"$message\", \"$value\": {\"Header\": {}, \"Entries\": []}}", "data": {"$type": "$message", "$value": {"Header": {}, "Entries": []}}, "valid": false},
+            {"description": "{\"$type\": \"double\", \"$value\": 1, \"$schema\": \"x\"}", "data": {"$type": "double", "$value": 1, "$schema": "x"}, "valid": false},
+            {"description": "{\"$type\": \"double\", \"$value\": {\"$value\": 1}}", "data": {"$type": "double", "$value": {"$value": 1}}, "valid": false}
+        ]
+    },
+    {
+        "description": "NodeID",
+        "def": "nodeId",
+        "tests": [
+            {"description": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c}", "data": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c}", "valid": true},
+            {"description": "6F1A3C2E-0B4D-4E8F-9A7C-1D2E3F4A5B6C", "data": "6F1A3C2E-0B4D-4E8F-9A7C-1D2E3F4A5B6C", "valid": true},
+            {"description": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c", "data": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c", "valid": false},
+            {"description": "6f1a3c2e0b4d4e8f9a7c1d2e3f4a5b6c", "data": "6f1a3c2e0b4d4e8f9a7c1d2e3f4a5b6c", "valid": false},
+            {"description": "'6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c\\n'", "data": "6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c\n", "valid": false},
+            {"description": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6g}", "data": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6g}", "valid": false}
+        ]
+    }
+]

@@ -1,0 +1,70 @@
+[
+    {
+        "description": "root envelope",
+        "tests": [
+            {"description": "type and value", "data": {"$type": "double", "$value": 1.5}, "valid": true},
+            {"description": "schema, robdef, type and value", "data": {"$schema": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json", "$robotraconteur-robdef": ["service experimental.a\n\nstruct S\n    field double x\nend\n"], "$type": "experimental.a.S", "$value": {"x": 1}}, "valid": true},
+            {"description": "base64 value", "data": {"$type": "double[]", "$b64value": "mpmZmZmZuT+amZmZmZnJPw=="}, "valid": true},
+            {"description": "metadata", "data": {"$type": "double", "$value": 1.5, "$units": "s", "$note": {"any": ["json"]}}, "valid": true},
+            {"description": "null value", "data": {"$type": "experimental.a.S", "$value": null}, "valid": true},
+            {"description": "no $type", "data": {"$value": 1.5}, "valid": false},
+            {"description": "no value", "data": {"$type": "double"}, "valid": false},
+            {"description": "both $value and $b64value", "data": {"$type": "double", "$value": 1.5, "$b64value": "AAAAAAAA+D8="}, "valid": false},
+            {"description": "property without $", "data": {"$type": "double", "$value": 1.5, "note": 1}, "valid": false},
+            {"description": "not an object", "data": 1.5, "valid": false},
+            {"description": "$value is an envelope", "data": {"$type": "double", "$value": {"$value": 1.5}}, "valid": false},
+            {"description": "$value is an object with a $ name", "data": {"$type": "experimental.a.S", "$value": {"x": 1, "$units": "s"}}, "valid": false},
+            {"description": "$value is an object with an empty name", "data": {"$type": "double{string}", "$value": {"": 1}}, "valid": true}
+        ]
+    },
+    {
+        "description": "$schema",
+        "tests": [
+            {"description": "version 1.0", "data": {"$type": "double", "$value": 1.5, "$schema": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json"}, "valid": true},
+            {"description": "newer minor version", "data": {"$type": "double", "$value": 1.5, "$schema": "https://robotraconteur.com/schemas/json/1.7/robotraconteur.schema.json"}, "valid": true},
+            {"description": "another schema", "data": {"$type": "double", "$value": 1.5, "$schema": "https://example.com/my.schema.json"}, "valid": true},
+            {"description": "relative reference", "data": {"$type": "double", "$value": 1.5, "$schema": "./ReynardState.schema.json"}, "valid": true},
+            {"description": "major version 2", "data": {"$type": "double", "$value": 1.5, "$schema": "https://robotraconteur.com/schemas/json/2.0/robotraconteur.schema.json"}, "valid": false},
+            {"description": "major version 10", "data": {"$type": "double", "$value": 1.5, "$schema": "https://robotraconteur.com/schemas/json/10.0/robotraconteur.schema.json"}, "valid": false},
+            {"description": "no minor version", "data": {"$type": "double", "$value": 1.5, "$schema": "https://robotraconteur.com/schemas/json/1./robotraconteur.schema.json"}, "valid": false},
+            {"description": "not a string", "data": {"$type": "double", "$value": 1.5, "$schema": 1}, "valid": false}
+        ]
+    },
+    {
+        "description": "$robotraconteur-robdef",
+        "tests": [
+            {"description": "empty array", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-robdef": []}, "valid": true},
+            {"description": "comments and blank lines first, CRLF", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-robdef": ["# comment\r\n\r\n  service experimental.a\r\n"]}, "valid": true},
+            {"description": "tab after service", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-robdef": ["service\texperimental.a\n"]}, "valid": true},
+            {"description": "a string, not an array", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-robdef": "service experimental.a\n"}, "valid": false},
+            {"description": "does not start with service", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-robdef": ["struct S\n"]}, "valid": false},
+            {"description": "services", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-robdef": ["services experimental.a\n"]}, "valid": false},
+            {"description": "newline after service", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-robdef": ["service\nexperimental.a\n"]}, "valid": false}
+        ]
+    },
+    {
+        "description": "$b64value by $type",
+        "tests": [
+            {"description": "double", "data": {"$type": "double", "$b64value": "AAAAAAAA+D8="}, "valid": true},
+            {"description": "named type", "data": {"$type": "com.robotraconteur.geometry.Pose[]", "$b64value": ""}, "valid": true},
+            {"description": "string", "data": {"$type": "string", "$b64value": "AAAA"}, "valid": false},
+            {"description": "list", "data": {"$type": "double[]{list}", "$b64value": "AAAA"}, "valid": false},
+            {"description": "map", "data": {"$type": "com.robotraconteur.geometry.Pose{string}", "$b64value": "AAAA"}, "valid": false},
+            {"description": "varvalue container", "data": {"$type": "varvalue{int32}", "$b64value": "AAAA"}, "valid": false},
+            {"description": "characters outside the alphabet", "data": {"$type": "double", "$b64value": "AAAA-AAA"}, "valid": false},
+            {"description": "whitespace", "data": {"$type": "double", "$b64value": "AAAA AAAA"}, "valid": false},
+            {"description": "trailing newline", "data": {"$type": "double", "$b64value": "AAAAAAAA+D8=\n"}, "valid": false},
+            {"description": "not a string", "data": {"$type": "double", "$b64value": [0, 0]}, "valid": false}
+        ]
+    },
+    {
+        "description": "nested envelopes",
+        "def": "envelope",
+        "tests": [
+            {"description": "plain", "data": {"$value": 1.5}, "valid": true},
+            {"description": "with type and metadata", "data": {"$type": "double", "$value": 1.5, "$units": "s"}, "valid": true},
+            {"description": "$schema", "data": {"$schema": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json", "$value": 1.5}, "valid": false},
+            {"description": "$robotraconteur-robdef", "data": {"$robotraconteur-robdef": [], "$value": 1.5}, "valid": false}
+        ]
+    }
+]

@@ -1,0 +1,97 @@
+[
+    {
+        "description": "message envelopes",
+        "tests": [
+            {"description": "message", "data": {"$schema": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json", "$type": "$message", "$value": {"Header": {"SenderNodeID": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c}", "SenderNodeName": "reynard", "SenderEndpoint": 1, "ReceiverEndpoint": 2}, "Entries": [{"EntryType": 1101, "ServicePath": "reynard", "MemberName": "teleport", "RequestID": 7, "Elements": [{"ElementName": "value", "ElementType": 101, "ElementTypeName": "experimental.reynard_the_robot.ReynardState", "Data": [{"ElementName": "time", "ElementType": 1, "Data": [1.5]}, {"ElementName": "robot_position", "ElementType": 1, "Data": {"$b64value": "mpmZmZmZuT+amZmZmZnJPw=="}}]}]}]}}, "valid": true},
+            {"description": "empty message", "data": {"$type": "$message", "$value": {"Header": {}, "Entries": []}}, "valid": true},
+            {"description": "message entry", "data": {"$type": "$messageentry", "$value": {"EntryType": 1101, "ServicePath": "reynard", "MemberName": "teleport", "RequestID": 7, "Elements": [{"ElementName": "value", "ElementType": 101, "ElementTypeName": "experimental.reynard_the_robot.ReynardState", "Data": [{"ElementName": "time", "ElementType": 1, "Data": [1.5]}, {"ElementName": "robot_position", "ElementType": 1, "Data": {"$b64value": "mpmZmZmZuT+amZmZmZnJPw=="}}]}]}}, "valid": true},
+            {"description": "message element", "data": {"$type": "$messageelement", "$value": {"ElementName": "value", "ElementType": 101, "ElementTypeName": "experimental.reynard_the_robot.ReynardState", "Data": [{"ElementName": "time", "ElementType": 1, "Data": [1.5]}, {"ElementName": "robot_position", "ElementType": 1, "Data": {"$b64value": "mpmZmZmZuT+amZmZmZnJPw=="}}]}}, "valid": true},
+            {"description": "message as $b64value", "data": {"$type": "$message", "$b64value": "AAAA"}, "valid": false},
+            {"description": "message without Header", "data": {"$type": "$message", "$value": {"Entries": []}}, "valid": false},
+            {"description": "message without Entries", "data": {"$type": "$message", "$value": {"Header": {}}}, "valid": false},
+            {"description": "message with another property", "data": {"$type": "$message", "$value": {"Header": {}, "Entries": [], "Note": 1}}, "valid": false},
+            {"description": "entry where a message is stated", "data": {"$type": "$message", "$value": {"EntryType": 1101, "ServicePath": "reynard", "MemberName": "teleport", "RequestID": 7, "Elements": [{"ElementName": "value", "ElementType": 101, "ElementTypeName": "experimental.reynard_the_robot.ReynardState", "Data": [{"ElementName": "time", "ElementType": 1, "Data": [1.5]}, {"ElementName": "robot_position", "ElementType": 1, "Data": {"$b64value": "mpmZmZmZuT+amZmZmZnJPw=="}}]}]}}, "valid": false},
+            {"description": "unknown $ type", "data": {"$type": "$messageheader", "$value": {}}, "valid": false}
+        ]
+    },
+    {
+        "description": "header",
+        "def": "messageHeader",
+        "tests": [
+            {"description": "all properties", "data": {"MessageFlags": 255, "SenderNodeID": "6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c", "ReceiverNodeID": "{00000000-0000-0000-0000-000000000000}", "SenderNodeName": "a", "ReceiverNodeName": "", "SenderEndpoint": 4294967295, "ReceiverEndpoint": 0, "Priority": 65535, "MetaData": "", "MessageID": 1, "MessageResID": 2, "StringTable": [{"Code": 1, "Value": "a"}], "Extended": "AAAA"}, "valid": true},
+            {"description": "flags above a byte", "data": {"MessageFlags": 256}, "valid": false},
+            {"description": "priority above uint16", "data": {"Priority": 65536}, "valid": false},
+            {"description": "endpoint as a string", "data": {"SenderEndpoint": "1"}, "valid": false},
+            {"description": "bad NodeID", "data": {"SenderNodeID": "reynard"}, "valid": false},
+            {"description": "string table entry without Value", "data": {"StringTable": [{"Code": 1}]}, "valid": false},
+            {"description": "string table entry with another property", "data": {"StringTable": [{"Code": 1, "Value": "a", "Note": 1}]}, "valid": false},
+            {"description": "metadata property", "data": {"$note": 1}, "valid": false},
+            {"description": "unknown property", "data": {"MessageSize": 10}, "valid": false}
+        ]
+    },
+    {
+        "description": "entry",
+        "def": "messageEntry",
+        "tests": [
+            {"description": "type and elements", "data": {"EntryType": 1, "Elements": []}, "valid": true},
+            {"description": "all properties", "data": {"EntryFlags": 0, "EntryType": 1, "ServicePathCode": 3, "MemberNameCode": 4, "RequestID": 5, "Error": 0, "MetaData": "", "Extended": "", "Elements": []}, "valid": true},
+            {"description": "no EntryType", "data": {"Elements": []}, "valid": false},
+            {"description": "no Elements", "data": {"EntryType": 1}, "valid": false},
+            {"description": "EntryType as a name", "data": {"EntryType": "FunctionCallReq", "Elements": []}, "valid": false},
+            {"description": "Error above uint16", "data": {"EntryType": 1, "Error": 65536, "Elements": []}, "valid": false},
+            {"description": "unknown property", "data": {"EntryType": 1, "Elements": [], "EntrySize": 10}, "valid": false},
+            {"description": "element that is not an element", "data": {"EntryType": 1, "Elements": [1]}, "valid": false}
+        ]
+    },
+    {
+        "description": "element names and types",
+        "def": "messageElement",
+        "tests": [
+            {"description": "named", "data": {"ElementName": "a", "ElementType": 0, "Data": null}, "valid": true},
+            {"description": "name code", "data": {"ElementNameCode": 5, "ElementType": 0, "Data": null}, "valid": true},
+            {"description": "numbered", "data": {"ElementNumber": -3, "ElementType": 0, "Data": null}, "valid": true},
+            {"description": "no name", "data": {"ElementType": 0, "Data": null}, "valid": true},
+            {"description": "type name, metadata, extended and flags", "data": {"ElementFlags": 1, "ElementName": "a", "ElementType": 101, "ElementTypeName": "a.B", "MetaData": "m", "Extended": "AAAA", "Data": []}, "valid": true},
+            {"description": "name and number", "data": {"ElementName": "a", "ElementNumber": 1, "ElementType": 0, "Data": null}, "valid": false},
+            {"description": "name code and number", "data": {"ElementNameCode": 1, "ElementNumber": 1, "ElementType": 0, "Data": null}, "valid": false},
+            {"description": "no ElementType", "data": {"ElementName": "a", "Data": null}, "valid": false},
+            {"description": "no Data", "data": {"ElementName": "a", "ElementType": 0}, "valid": false},
+            {"description": "type code that is never sent, 104", "data": {"ElementType": 104, "Data": []}, "valid": false},
+            {"description": "type code that is never sent, 112", "data": {"ElementType": 112, "Data": [1]}, "valid": false},
+            {"description": "unknown type code", "data": {"ElementType": 15, "Data": []}, "valid": false},
+            {"description": "type as a name", "data": {"ElementType": "double", "Data": [1]}, "valid": false},
+            {"description": "unknown property", "data": {"ElementType": 0, "Data": null, "ElementSize": 4}, "valid": false}
+        ]
+    },
+    {
+        "description": "element data",
+        "def": "messageElement",
+        "tests": [
+            {"description": "void", "data": {"ElementType": 0, "Data": null}, "valid": true},
+            {"description": "string", "data": {"ElementType": 11, "Data": "hello"}, "valid": true},
+            {"description": "double array", "data": {"ElementType": 1, "Data": [1.5, "NaN"]}, "valid": true},
+            {"description": "single number as an array", "data": {"ElementType": 7, "Data": [1]}, "valid": true},
+            {"description": "empty array", "data": {"ElementType": 4, "Data": []}, "valid": true},
+            {"description": "int64 as strings", "data": {"ElementType": 9, "Data": ["-9223372036854775808", 1]}, "valid": true},
+            {"description": "cdouble", "data": {"ElementType": 12, "Data": [{"real": 1, "imag": 2}]}, "valid": true},
+            {"description": "bool", "data": {"ElementType": 14, "Data": [true, false]}, "valid": true},
+            {"description": "base64", "data": {"ElementType": 2, "Data": {"$b64value": "AAAAAA=="}}, "valid": true},
+            {"description": "base64 with metadata", "data": {"ElementType": 2, "Data": {"$b64value": "AAAAAA==", "$note": "x"}}, "valid": true},
+            {"description": "nested elements", "data": {"ElementType": 108, "Data": [{"ElementNumber": 0, "ElementType": 1, "Data": [1]}]}, "valid": true},
+            {"description": "void with data", "data": {"ElementType": 0, "Data": []}, "valid": false},
+            {"description": "string as an array", "data": {"ElementType": 11, "Data": ["hello"]}, "valid": false},
+            {"description": "string as base64", "data": {"ElementType": 11, "Data": {"$b64value": "AAAA"}}, "valid": false},
+            {"description": "number not in an array", "data": {"ElementType": 1, "Data": 1.5}, "valid": false},
+            {"description": "number out of range", "data": {"ElementType": 4, "Data": [256]}, "valid": false},
+            {"description": "single out of range", "data": {"ElementType": 2, "Data": [1e+39]}, "valid": false},
+            {"description": "wrong kind of number", "data": {"ElementType": 14, "Data": [1]}, "valid": false},
+            {"description": "null for a number", "data": {"ElementType": 1, "Data": null}, "valid": false},
+            {"description": "base64 with $type", "data": {"ElementType": 1, "Data": {"$type": "double[]", "$b64value": "AAAA"}}, "valid": false},
+            {"description": "envelope with $value", "data": {"ElementType": 1, "Data": {"$value": [1]}}, "valid": false},
+            {"description": "base64 with $schema", "data": {"ElementType": 1, "Data": {"$schema": "x", "$b64value": "AAAA"}}, "valid": false},
+            {"description": "nested data that is not elements", "data": {"ElementType": 101, "Data": [1.5]}, "valid": false},
+            {"description": "nested data as null", "data": {"ElementType": 101, "Data": null}, "valid": false},
+            {"description": "bad element deep inside", "data": {"ElementType": 101, "Data": [{"ElementType": 108, "Data": [{"ElementType": 4, "Data": [-1]}]}]}, "valid": false}
+        ]
+    }
+]
