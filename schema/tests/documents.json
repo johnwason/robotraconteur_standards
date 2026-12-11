@@ -142,9 +142,18 @@
             {"description": "$robotraconteur-robdef", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-robdef": []}, "valid": true},
             {"description": "another $robotraconteur- name, which this schema cannot tell from a misspelled one", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-robdefs": []}, "valid": true},
             {"description": "$robotraconteur- name of an extension", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-units": "s"}, "valid": true},
-            {"description": "$robotraconteur- name of a newer minor version", "data": {"$schema": "https://robotraconteur.com/schemas/json/1.1/robotraconteur.schema.json", "$type": "double", "$value": 1.5, "$robotraconteur-units": "s"}, "valid": true},
+            {"description": "$robotraconteur- name with the URI of another minor version", "data": {"$schema": "https://robotraconteur.com/schemas/json/1.1/robotraconteur.schema.json", "$type": "double", "$value": 1.5, "$robotraconteur-units": "s"}, "valid": true},
             {"description": "$ref", "data": {"$type": "double", "$value": 1.5, "$ref": "#/x"}, "valid": false},
-            {"description": "$id", "data": {"$type": "double", "$value": 1.5, "$id": "x"}, "valid": false}
+            {"description": "$id", "data": {"$type": "double", "$value": 1.5, "$id": "x"}, "valid": false},
+            {"description": "$anchor", "data": {"$type": "double", "$value": 1.5, "$anchor": "x"}, "valid": false},
+            {"description": "$defs", "data": {"$type": "double", "$value": 1.5, "$defs": "x"}, "valid": false},
+            {"description": "$dynamicRef", "data": {"$type": "double", "$value": 1.5, "$dynamicRef": "x"}, "valid": false},
+            {"description": "$dynamicAnchor", "data": {"$type": "double", "$value": 1.5, "$dynamicAnchor": "x"}, "valid": false},
+            {"description": "$recursiveRef", "data": {"$type": "double", "$value": 1.5, "$recursiveRef": "x"}, "valid": false},
+            {"description": "$recursiveAnchor", "data": {"$type": "double", "$value": 1.5, "$recursiveAnchor": "x"}, "valid": false},
+            {"description": "$vocabulary", "data": {"$type": "double", "$value": 1.5, "$vocabulary": "x"}, "valid": false},
+            {"description": "names close to reserved ones", "data": {"$type": "double", "$value": 1.5, "$comment": "x", "$Defs": 1, "$anchors": 2, "$reference": 3}, "valid": true},
+            {"description": "structure field with $defs", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "$defs": {}}}}, "valid": false}
         ]
     },
     {

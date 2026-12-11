@@ -9,7 +9,11 @@ a named type of the service definition of the document's type, or of one that
 it imports, including arrays and containers of that type. Where the type of
 the document has no named type, such as "varvalue{list}", every service
 definition given is used. A varvalue of a type from any other service
-definition is checked only as far as the schema of the standard checks it.
+definition, or of a name that the service definitions given do not define, is
+checked only as far as the schema of the standard checks it. With
+--unknown-types reject, such a name is rejected instead.
+
+    robdef_schema.py --type experimental.json_example.Reading --unknown-types reject a.robdef
 
     robdef_schema.py --type experimental.json_example.Reading a.robdef b.robdef
 
@@ -218,8 +222,11 @@ def _pattern(name):
 
 
 class Generator:
-    def __init__(self, types):
+    def __init__(self, types, unknown_types="accept"):
+        if unknown_types not in ("accept", "reject"):
+            raise SchemaError('unknown_types must be "accept" or "reject"')
         self.types = types
+        self.unknown_types = unknown_types
         self.defs = {}
         self.services = []  # the service definitions whose types a varvalue is checked for
 
@@ -236,12 +243,18 @@ class Generator:
             b64 = True  # the flattened array of a fixed size multidimensional field
         if context == "namedarray":
             b64 = False  # a namedarray is written in base64 as a whole, not field by field
-        return self._either(plain, t.text(), b64)
+        type_test = {"const": t.text()}
+        if t.array == "array" and not t.container:
+            # The "$type" of an array may state any length: the value is checked against the declared type
+            type_test = {"pattern": "^" + _pattern(t.base) + _ARRAY_SUFFIX + "$"}
+        return self._either(plain, type_test, b64)
 
     @staticmethod
-    def _either(plain, type_text, b64):
+    def _either(plain, type_test, b64):
+        if isinstance(type_test, str):
+            type_test = {"const": type_test}
         envelope = dict(_base("envelope" if b64 else "valueEnvelope"))
-        envelope["properties"] = {"$type": {"const": type_text}, "$value": plain}
+        envelope["properties"] = {"$type": type_test, "$value": plain}
         return {"anyOf": [plain, envelope]}
 
     @staticmethod
@@ -327,12 +340,15 @@ class Generator:
         rule({"const": "varvalue{string}"}, {"properties": {"$value": {"additionalProperties": ref}}})
         for service in self.services:
             names = self.types.names([service])
-            # A type of this service definition must be one that it defines
-            known = "|".join(_pattern(n) for n in names)
-            rule(
-                {"pattern": "^" + _pattern(service) + r"\.[a-zA-Z0-9_]+(?:[\[{]|$)"},
-                {"properties": {"$type": {"pattern": "^(?:" + known + r")(?:[\[{]|$)"} if names else False}},
-            )
+            if self.unknown_types == "reject":
+                # A type of this service definition must be one that it defines
+                known = "|".join(_pattern(n) for n in names)
+                rule(
+                    {"pattern": "^" + _pattern(service) + r"\.[a-zA-Z0-9_]+(?:[\[{]|$)"},
+                    {"properties": {"$type": {"pattern": "^(?:" + known + r")(?:[\[{]|$)"} if names else False}},
+                )
+            # Otherwise a type that the service definition does not define, such as one that a
+            # newer version of it adds, has no rule here, and is accepted without being checked
             for name in names:
                 self._varvalue_rules(name, rule)
         return ref
@@ -393,19 +409,31 @@ class Generator:
         return schema
 
 
-def generate(robdef_texts, type_text):
-    """The schema for documents of a type, given the texts of the service definitions it uses."""
-    return Generator(Types(robdef_texts)).document(type_text)
+def generate(robdef_texts, type_text, unknown_types="accept"):
+    """The schema for documents of a type, given the texts of the service definitions it uses.
+
+    `unknown_types` says what the schema does with a varvalue whose type is a name that a
+    service definition it checks does not define: "accept" it without checking its value,
+    or "reject" it.
+    """
+    return Generator(Types(robdef_texts), unknown_types).document(type_text)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--type", required=True, help="the type of the documents, as a type string")
     parser.add_argument("--output", "-o", help="the file to write, instead of standard output")
+    parser.add_argument(
+        "--unknown-types",
+        choices=("accept", "reject"),
+        default="accept",
+        help="what the schema does with a varvalue whose type is a name that its service definition "
+        "does not define: accept it without checking its value (the default), or reject it",
+    )
     parser.add_argument("robdef", nargs="+", help="service definition files")
     args = parser.parse_args(argv)
     try:
-        schema = generate([Path(p).read_text(encoding="utf-8") for p in args.robdef], args.type)
+        schema = generate([Path(p).read_text(encoding="utf-8") for p in args.robdef], args.type, args.unknown_types)
     except (SchemaError, OSError) as e:
         print("error: " + str(e), file=sys.stderr)
         return 1

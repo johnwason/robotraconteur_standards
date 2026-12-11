@@ -65,7 +65,7 @@ https://robotraconteur.com/schemas/json/<major>.<minor>/robotraconteur.schema.js
 
 This document defines version 1.0, at `https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json`. Writers should set `$schema` at the root to this URI and make it the first property, so that a Robot Raconteur JSON document can be recognized from the start of the text and its version is known.
 
-A new minor version only adds things that a reader of an earlier minor version can ignore, such as new metadata. The objects this standard defines with a fixed set of properties, which are complex numbers, multidimensional arrays, and the objects of the [JSON Message Profile](json_messages.md), are closed: readers reject any other property, so a property can only be added to them in a new major version. A new major version may change the encoding. Readers compare `$schema` as a string, without normalizing it as a URI. If it starts with exactly `https://robotraconteur.com/schemas/json/`, in lower case, the text that follows must be the major version, a `.`, the minor version, and a `/`, where each version is one or more decimal digits, such as `1.0/` or `1.12/`. Readers must reject the document if the text does not have this form or if they do not support its major version, and should accept it if only the minor version is newer. Any other string, including one that differs only in the case of its letters or in its scheme, is the URI of another schema, such as one generated for the type of the document, and may be a relative reference. For another schema, or no `$schema`, readers assume the version they support. `$schema` must be a string.
+A new minor version is issued only to correct errors in the schema or in the text of this standard. It does not change the encoding and does not add features, so a document that is valid for one minor version is valid for every minor version of the same major version. Any new feature, including support for a new feature of Robot Raconteur, requires a new major version, which may change the encoding. The objects this standard defines with a fixed set of properties, which are complex numbers, multidimensional arrays, and the objects of the [JSON Message Profile](json_messages.md), are closed: readers reject any other property. Readers compare `$schema` as a string, without normalizing it as a URI. If it starts with exactly `https://robotraconteur.com/schemas/json/`, in lower case, the text that follows must be the major version, a `.`, the minor version, and a `/`, where each version is one or more decimal digits, such as `1.0/` or `1.12/`. Readers must reject the document if the text does not have this form or if they do not support its major version, and must accept it whatever its minor version, since minor versions do not change the encoding. Any other string, including one that differs only in the case of its letters or in its scheme, is the URI of another schema, such as one generated for the type of the document, and may be a relative reference. A document with no `$schema`, or with the URI of another schema, is a version 1 document: readers must read it as major version 1, and a later major version of this standard must not change that. A document of a later major version must therefore state its version in `$schema`. `$schema` must be a string.
 
 ## Envelopes
 
@@ -76,7 +76,7 @@ Any JSON object with at least one property name starting with `$` is an envelope
 
 It may also contain:
 
-* `$type`: the type of the value. It is required at the document root and for `varvalue`. Elsewhere it is optional, and if present it must name the type declared in the service definition, with names fully qualified.
+* `$type`: the type of the value. It is required at the document root and for `varvalue`. Elsewhere it is optional, and if present it must name the type declared in the service definition, with names fully qualified. Where the declared type is an array, the `$type` may state another length, so `double[]`, `double[5]`, and `double[5-]` are all allowed for a `double[]`: the value is decoded as an array of the declared type either way. The value must meet the declared type, and any length that the `$type` states.
 * Metadata.
 
 An envelope must not directly hold another envelope: `$value` must not be an object with a property name starting with `$`. Envelopes may appear deeper inside `$value`, such as in list items or structure fields.
@@ -89,7 +89,7 @@ A value may be written as an envelope where it is:
 * The `array` of a multidimensional array.
 * A `varvalue`, which is always an envelope unless it is null.
 
-The elements of an array are always in plain form, including the elements of pod and namedarray arrays. Readers must reject an envelope in any other place.
+The elements of an array are always in plain form, including the elements of pod and namedarray arrays: an element must not itself be an envelope. The fields of a pod or namedarray element may be envelopes, as the fields of any pod or namedarray may, such as `[{ "x": { "$value": 0, "$units": "m" }, "y": 0 }]`. Readers must reject an envelope in any other place.
 
 The following are equivalent ways to write a `double` field:
 
@@ -106,8 +106,8 @@ Every property of an envelope other than `$type`, `$value`, and `$b64value` is m
 
 Two rules apply to metadata names:
 
-* Names starting with `$robotraconteur-` are reserved for this standard and for extensions to it. Writers must not use a name with this prefix unless this standard or the specification of an extension defines it. Readers ignore the names they do not recognize, as they do any other metadata, so that a reader can read a document of a newer minor version or one that uses an extension. The schema accepts any name with this prefix for the same reason, so it does not catch a misspelled `$robotraconteur-robdef`.
-* Metadata must not be named `$ref` or `$id`. JSON tools treat these as a reference and an identifier, and may replace or move an object that has them. Writers must not write them, and the schema rejects them.
+* Names starting with `$robotraconteur-` are reserved for this standard and for extensions to it. Writers must not use a name with this prefix unless this standard or the specification of an extension defines it. Readers ignore the names they do not recognize, as they do any other metadata, so that a reader can read a document that uses an extension. The schema accepts any name with this prefix for the same reason, so it does not catch a misspelled `$robotraconteur-robdef`.
+* Metadata must not be named `$ref`, `$id`, `$anchor`, `$defs`, `$dynamicRef`, `$dynamicAnchor`, `$recursiveRef`, `$recursiveAnchor`, or `$vocabulary`. These are keywords of JSON Schema that tools treat as references, identifiers, anchors, and definitions, and a tool may replace or move an object that has them. `$comment` is not reserved, since tools ignore it. Writers must not write them, and the schema rejects them. Readers ignore them, as they do any other metadata they do not recognize, and do not reject the document.
 
 Metadata exists only in JSON. Robot Raconteur values have no metadata, so it is lost when a value is converted to a Robot Raconteur value, such as when it is passed to a function call.
 
@@ -143,9 +143,9 @@ The plain form of each type is given below. Writers must write the canonical for
 
 ### Floating Point Numbers
 
-`double` and `single` are JSON numbers. Writers must write the shortest decimal that reads back to the same value: the same `double` for `double`, and the same `single` for `single`, so that `0.1` as a `single` is written `0.1`, not `0.10000000149011612`. Negative zero should be written `-0.0`.
+`double` and `single` are JSON numbers. Writers must write a number that reads back to the same value: the same `double` for `double`, and the same `single` for `single`. It must have at most 17 significant digits for a `double` and 9 for a `single`, which are enough for every value. No other format is required: any legal JSON number may be used, with or without a fraction or an exponent, so `1`, `1.0`, and `1e0` are all allowed. Writers should write the shortest decimal that reads back to the same value, so that `0.1` as a `single` is written `0.1`, not `0.100000001`. Negative zero should be written `-0.0`.
 
-Readers must convert a decimal directly to the precision of the type, rounding to nearest. A `single` must not be read by converting to `double` and then to `single`: rounding twice gives a different `single` for some decimals, such as `1.000000059604644775390626`.
+Readers must accept any legal JSON number, with any number of digits, and must convert the decimal directly to the precision of the type, rounding to nearest. A `single` must not be read by converting to `double` and then to `single`: rounding twice gives a different `single` for some decimals, such as `1.000000059604644775390626`.
 
 JSON has no NaN or infinity, so these are written as the strings `"NaN"`, `"Infinity"`, and `"-Infinity"`. Other strings are not allowed.
 
@@ -155,9 +155,9 @@ Plain form does not keep the bits of a NaN, and some JSON libraries round number
 
 ### Integers
 
-`int8`, `uint8`, `int16`, `uint16`, `int32`, and `uint32` are JSON numbers, written as integers without a fraction or exponent. Readers must reject a number written with a fraction or exponent, such as `1.0` or `1e3`, even when its value is an integer, and must reject values outside the range of the type. These rules also apply to `int64` and `uint64` written as JSON integers, to `dims`, to enum numbers, and to the numbers of the [JSON Message Profile](json_messages.md).
+`int8`, `uint8`, `int16`, `uint16`, `int32`, and `uint32` are JSON numbers, written as integers without a fraction or exponent. Readers must reject a number written with a fraction or exponent, such as `1.0` or `1e3`, even when its value is an integer, and must reject values outside the range of the type. Zero is written `0`: readers must reject `-0`, since an integer has no negative zero. These rules also apply to `int64` and `uint64` written as JSON integers, to `dims`, to enum numbers, and to the numbers of the [JSON Message Profile](json_messages.md).
 
-`int64` and `uint64` are decimal strings, such as `"-9223372036854775808"`, since many JSON libraries lose precision above 2<sup>53</sup>. The string must have no sign other than a leading `-` for `int64`, no leading zeros, and no spaces. Readers must reject values outside the range of the type.
+`int64` and `uint64` are decimal strings, such as `"-9223372036854775808"`, since many JSON libraries lose precision above 2<sup>53</sup>. The string must have no sign other than a leading `-` for `int64`, no leading zeros, and no spaces, and zero is `"0"`, not `"-0"`. Readers must reject values outside the range of the type.
 
 So that hand-written documents, such as configuration files, can use plain numbers, readers must also accept an `int64` or `uint64` written as a JSON integer from -(2<sup>53</sup>-1) to 2<sup>53</sup>-1, within the range of the type, and must reject larger magnitudes written this way. Writers must write strings.
 
@@ -200,7 +200,7 @@ Multidimensional arrays must not be null.
 
 A structure is an object with one property for each field, named as in the service definition, holding the field's value. Writers must include every field. Property order is not significant. A structure may be null.
 
-Readers must reject a structure with a missing field. Readers must ignore a property that is not a field of the structure, so that a document written with a newer version of a service definition, which adds fields, can still be read. Such a property must still have a valid field name: a `NAME` of the [Service Definition Standard](service_defintion.md), which is an identifier that is not a keyword, so `end` and `double` are not allowed. These rules apply to pods and namedarrays too.
+Readers must reject a structure with a missing field. Readers must ignore a property that is not a field of the structure, so that a document written with a newer version of a service definition, which adds fields, can still be read. Readers ignore the value of such a property whatever it holds, and need not check it against the rules for envelopes: only the type of the field, which the reader does not have, says where an envelope is allowed in it. Writers must still write a valid value. Such a property must still have a valid field name: a `NAME` of the [Service Definition Standard](service_defintion.md), which is an identifier that is not a keyword, so `end` and `double` are not allowed. These rules apply to pods and namedarrays too.
 
 ```json
 { "time": 1.5, "robot_position": [0.1, 0.2] }
@@ -240,7 +240,7 @@ A list is a JSON array of its items, or null.
 
 A map is a JSON object, or null.
 
-For a map with `int32` keys, each key is written as a decimal string, such as `"-5"`, with no leading zeros.
+For a map with `int32` keys, each key is written as a decimal string, such as `"-5"`, with no leading zeros, and zero is `"0"`, not `"-0"`.
 
 For a map with `string` keys, each key is written as the property name. A key whose first character is `$` or `%` is written with that character percent-encoded, as in service path indexes: `$` is written `%24` and `%` is written `%25`. Other keys are written unchanged. Readers decode the first three characters of any key that starts with `%`, and must reject a key that starts with `%` followed by anything other than `24` or `25`, or that starts with `$`.
 
@@ -288,7 +288,7 @@ A `varvalue` written with another type, such as `double`, comes back with the ty
 * Elements are packed in order, little-endian.
 * Floating point numbers are IEEE 754.
 * Complex numbers are the real part followed by the imaginary part.
-* `bool` is one byte, 0 or 1.
+* `bool` is one byte. Writers must write 0 for false and 1 for true. Readers must read 0 as false and any other byte as true.
 * A namedarray is its numbers in field order, and a namedarray array is the namedarrays in order.
 
 `$b64value` is allowed for:
@@ -322,13 +322,13 @@ Writers must write canonical documents: the canonical plain form of each value, 
 Readers must decode the value with the type given by the root `$type` and the service definitions, and must report an error, rather than guess, if a value does not match its type. In particular, readers must check the following, which JSON Schema cannot express:
 
 * `int64` and `uint64` strings, and `int32` map keys, are within the range of their type.
-* Integers are written without a fraction or exponent. JSON Schema treats `1.0` as an integer.
+* Integers are written without a fraction or exponent, and zero is not written `-0`. JSON Schema treats `1.0` and `-0` as the integers 1 and 0.
 * Floating point numbers are not too large for their type. The schema checks this for `single`, except for decimals so close to the limit that a validator reads them as the same `double` as a valid `single`, and a validator cannot see a `double` that is out of range.
 * The length of a multidimensional `array` equals the product of `dims`.
 * A `$b64value` is strict base64: its length is a multiple of 4, its padding is correct, and its unused bits are zero. The schema checks only its characters, so that validators can handle very large values.
 * The byte count of a `$b64value` is a whole number of elements, and meets the length of the type.
 * The value of a `varvalue` matches its `$type`.
-* A `$type` outside the root and `varvalue` names the declared type.
+* A `$type` outside the root and `varvalue` names the declared type, and the value meets any length that the `$type` of an array states.
 * An envelope appears only where one is allowed, and not as an element of an array. The schema checks the form of every envelope, but only a schema generated for the type knows where one is allowed.
 * A structure, pod, or namedarray has every field, and its other property names are valid field names.
 * Strings and property names have no unpaired surrogates.
@@ -336,7 +336,7 @@ Readers must decode the value with the type given by the root `$type` and the se
 
 ## JSON Schema
 
-[robotraconteur.schema.json](robotraconteur.schema.json), with `$id` `https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json`, validates the structure of a document: the root envelope, type strings, envelopes, and the messages of the [JSON Message Profile](json_messages.md) in full. It checks every envelope in the document, at any depth: since no plain form has a property name starting with `$`, any object with such a name is checked as an envelope, with only `$` names, exactly one of `$value` and `$b64value`, a valid `$type`, no metadata named `$ref` or `$id`, and no `$schema` or `$robotraconteur-robdef` below the root. Metadata is not searched, since it may hold any JSON value. At the root and in every `varvalue`, which always state a `$type`, it checks `$value` against the type as far as the name of the type allows: strings, numbers, arrays and multidimensional arrays of numbers are checked in full, apart from array lengths and dimensions and including an `array` that is an envelope, and a list or map is checked to be an array or an object with valid keys. The items of a list or map of strings, numbers, or arrays of numbers are checked in the same way, including items that are envelopes, and the items of a list or map of `varvalue` are checked as `varvalue`s. Values of named types, and the items of lists and maps of named types, depend on service definitions, so it does not check them. Its patterns use only regular expression features that common engines share, with no lookahead, and with ASCII character classes written out instead of `\w` and `\s`, which match Unicode characters in some engines. Each string that a pattern anchors at its end is also checked not to end with a line terminator, which is a line feed, carriage return, U+0085, U+2028, or U+2029, since some engines let `$` match before one. Where an envelope states a `$type` that is a string or a container, it rejects `$b64value`, and it does the same at the root and in a `varvalue` for a `$type` that is a multidimensional array. It rejects a keyword as the name of a field.
+[robotraconteur.schema.json](robotraconteur.schema.json), with `$id` `https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json`, validates the structure of a document: the root envelope, type strings, envelopes, and the messages of the [JSON Message Profile](json_messages.md) in full. It checks every envelope in the document, at any depth: since no plain form has a property name starting with `$`, any object with such a name is checked as an envelope, with only `$` names, exactly one of `$value` and `$b64value`, a valid `$type`, no metadata with a reserved name such as `$ref` or `$id`, and no `$schema` or `$robotraconteur-robdef` below the root. Metadata is not searched, since it may hold any JSON value. The schema cannot tell a property that is not a field from one that is, so it also checks the envelopes inside the properties that a reader ignores, and is stricter than a reader there. At the root and in every `varvalue`, which always state a `$type`, it checks `$value` against the type as far as the name of the type allows: strings, numbers, arrays and multidimensional arrays of numbers are checked in full, apart from array lengths and dimensions and including an `array` that is an envelope, and a list or map is checked to be an array or an object with valid keys. The items of a list or map of strings, numbers, or arrays of numbers are checked in the same way, including items that are envelopes, and the items of a list or map of `varvalue` are checked as `varvalue`s. Values of named types, and the items of lists and maps of named types, depend on service definitions, so it does not check them. Its patterns use only regular expression features that common engines share, with no lookahead, and with ASCII character classes written out instead of `\w` and `\s`, which match Unicode characters in some engines. Each string that a pattern anchors at its end is also checked not to end with a line terminator, which is a line feed, carriage return, U+0085, U+2028, or U+2029, since some engines let `$` match before one. Where an envelope states a `$type` that is a string or a container, it rejects `$b64value`, and it does the same at the root and in a `varvalue` for a `$type` that is a multidimensional array. It rejects a keyword as the name of a field.
 
 ### Generated Schemas
 
@@ -356,16 +356,18 @@ A schema for the documents of a specific type can be generated from service defi
 
 The other definitions, including `envelopeCommon`, `nestedEnvelopes`, `typedValue`, and those of the [JSON Message Profile](json_messages.md), are parts of the schema itself, and may change in a minor version.
 
+Keeping a definition means that its name and what it stands for do not change. The schema checks less than this standard requires, and some of the definitions in the table are built from the others, so what a definition accepts may still change in a minor version, which corrects errors, in one direction only: it may become stricter to enforce a rule that this standard already states for version 1.0, such as an array length that the schema does not check today. A document that such a change rejects was never valid. A minor version must not make a definition reject a document that is valid by this standard, and must not use the schema to add a rule that the standard does not state.
+
 A generated schema is built by these rules:
 
 * The schema of the document refers to the schema of this standard as a whole, and adds a `const` for `$type` and the plain form of the type for `$value`.
-* Where a value of type T may be an [envelope](#envelopes), the schema accepts the plain form of T, or an `envelope` whose `$value` is the plain form of T and whose `$type`, if present, is T. It uses `valueEnvelope` where T has no [base64 form](#base64-values).
+* Where a value of type T may be an [envelope](#envelopes), the schema accepts the plain form of T, or an `envelope` whose `$value` is the plain form of T and whose `$type`, if present, is T, or for an array, T with any length. It uses `valueEnvelope` where T has no [base64 form](#base64-values).
 * The elements of an array are the plain form of the element type alone.
-* A `varvalue` is the `varvalue` of the schema, which checks values of primitive types. The generated schema adds rules for each named type of the service definition of the document's type and of those it imports, or of every service definition given when the document's type has no named type, such as `varvalue{list}`. When `$type` is the type, an array or multidimensional array of it, or a list or map of any of these, `$value` is checked to be the plain form, apart from array lengths and dimensions, and `$b64value` is allowed only for a namedarray or an array of one. A `$type` that is an array of a structure or enum, or a name that the service definition does not define, is rejected. The items of a list or map of `varvalue` are checked in the same way. A `varvalue` whose type is from any other service definition is checked only as the schema of this standard checks it.
+* A `varvalue` is the `varvalue` of the schema, which checks values of primitive types. The generated schema adds rules for each named type of the service definition of the document's type and of those it imports, directly or through another import, or of every service definition given when the document's type has no named type, such as `varvalue{list}`. When `$type` is the type, an array or multidimensional array of it, or a list or map of any of these, `$value` is checked to be the plain form, apart from array lengths and dimensions, and `$b64value` is allowed only for a namedarray or an array of one. A `$type` that is an array of a structure or enum is rejected. The items of a list or map of `varvalue` are checked in the same way. A `varvalue` whose type is from any other service definition, or is a name that the service definition does not define, such as a type that a newer version of it adds, is accepted and checked only as the schema of this standard checks it. JSON Schema has no warnings, so a tool that validates with a generated schema should itself warn of each `varvalue` whose type the schema was not generated for, since its value has not been checked. A reader that does not have the definition of the type cannot decode the value, and must report an error. A generated schema may instead be strict, and reject a `$type` that is a name its service definitions do not define; a strict schema catches a misspelled type name, but rejects documents written with a newer version of a service definition that adds types. The lenient form is the default.
 * The `array` of a multidimensional array is an array of the plain form of the element type, or an `envelope` holding one whose `$type`, if present, is the element type as a variable length array.
 * A fixed size multidimensional field of a pod also accepts the flattened array, and an `envelope` holding it, which may use base64 and may state the `$type` of the field.
 
-[robdef_schema.py](../schema/robdef_schema.py) is a reference implementation of these rules. It writes the schema for the documents of a type, given the service definitions the type uses. [experimental.json_example.Reading.schema.json](../schema/tests/generated/experimental.json_example.Reading.schema.json) is the schema it writes for the structure `Reading` of [experimental.json_example.robdef](../schema/tests/generated/experimental.json_example.robdef), with a document and cases that it accepts and rejects. The directory [schema/tests](../schema/tests) holds cases for the schema of this standard, as JSON files that any implementation can use.
+[robdef_schema.py](../schema/robdef_schema.py) is a reference implementation of these rules. It writes the schema for the documents of a type, given the service definitions the type uses, and writes the strict form with `--unknown-types reject`. [experimental.json_example.Reading.schema.json](../schema/tests/generated/experimental.json_example.Reading.schema.json) is the schema it writes for the structure `Reading` of [experimental.json_example.robdef](../schema/tests/generated/experimental.json_example.robdef), with a document and cases that it accepts and rejects. The directory [schema/tests](../schema/tests) holds cases for the schema of this standard, as JSON files that any implementation can use.
 
 ## Design Notes
 
@@ -374,10 +376,10 @@ A generated schema is built by these rules:
 * **Unknown fields are ignored.** Rejecting them would break every older reader whenever a service definition gains a field. Since every field is required, a misspelled field name is still caught as a missing field.
 * **The nesting limit.** 512 levels is a security limit for parsers, not a size that values are expected to reach: real values nest a few dozen levels at most. JSON Schema validators that recurse may fail on documents far shallower than the limit.
 * **Enums as numbers.** An enum is an `int32` in messages, and is written as that number. A name would be easier to read, but a document would then depend on the names of the definition it was written with: renaming a value, or reading with an older definition that lacks it, would make the document fail to decode. Accepting names only on reading was considered and left out, so that there is one form and every reader decodes the same documents.
-* **Reserved metadata names.** Most metadata names are left to applications, but `$ref` and `$id` are not allowed, since tools that resolve JSON references would act on them. Names starting with `$robotraconteur-` are kept for this standard and its extensions. The schema accepts all of them, at the cost of not catching a misspelled name, so that minor versions and extensions can add names without making documents fail a schema of an earlier version.
+* **Reserved metadata names.** Most metadata names are left to applications, but the JSON Schema keywords for references, identifiers, anchors, and definitions, such as `$ref`, `$id`, and `$defs`, are not allowed, since tools that resolve JSON references would act on them. Names starting with `$robotraconteur-` are kept for this standard and its extensions. The schema accepts all of them, at the cost of not catching a misspelled name, so that extensions can add names without making documents fail the schema.
 * **Varvalue envelopes.** Earlier tools wrote `varvalue` as `{ "type": ..., "value": ... }`. This standard uses the envelope form, `{ "$type": ..., "$value": ... }`, so that every typed value has the same form.
 
 ## Open Issues
 
 * A packed layout for pods, so that pod arrays may use `$b64value`.
-* A naming convention for metadata, so that tools do not use the same names for different things. Only `$robotraconteur-`, `$ref`, and `$id` are reserved so far.
+* A naming convention for metadata, so that tools do not use the same names for different things. Only `$robotraconteur-` and the JSON Schema keywords listed under [Metadata](#metadata) are reserved so far.

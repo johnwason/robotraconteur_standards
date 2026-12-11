@@ -33,11 +33,11 @@
             "required": ["$value"]
         },
         "envelopeCommon": {
-            "description": "The rules shared by the document root and every other envelope. A value with its type and metadata. Any JSON object with a property name starting with \"$\" is an envelope. It holds the value in exactly one of \"$value\" (the plain form) or \"$b64value\" (raw bytes). \"$type\" is optional where the service definition gives the type, and must then name that same type. Every other property starting with \"$\" is metadata, which readers ignore if they do not recognize it. Names starting with \"$robotraconteur-\" are reserved for this standard and its extensions. This schema accepts any of them, so that a later minor version or an extension can add names. Metadata must not be named \"$ref\" or \"$id\", which JSON tools treat as a reference and an identifier. An envelope must not directly hold another envelope: \"$value\" is always a plain form, though envelopes may appear deeper inside it, such as list items or struct fields, and each of those is checked by these rules too, by \"nestedEnvelopes\".",
+            "description": "The rules shared by the document root and every other envelope. A value with its type and metadata. Any JSON object with a property name starting with \"$\" is an envelope. It holds the value in exactly one of \"$value\" (the plain form) or \"$b64value\" (raw bytes). \"$type\" is optional where the service definition gives the type, and must then name that same type. Every other property starting with \"$\" is metadata, which readers ignore if they do not recognize it. Names starting with \"$robotraconteur-\" are reserved for this standard and its extensions. This schema accepts any of them, so that an extension can add names. Metadata must not have one of the names of \"reservedName\", which JSON Schema tools treat as references, identifiers and definitions. An envelope must not directly hold another envelope: \"$value\" is always a plain form, though envelopes may appear deeper inside it, such as list items or struct fields, and each of those is checked by these rules too, by \"nestedEnvelopes\".",
             "type": "object",
             "propertyNames": {
                 "pattern": "^\\$",
-                "not": { "enum": ["$ref", "$id"] }
+                "not": { "$ref": "#/$defs/reservedName" }
             },
             "properties": {
                 "$type": { "anyOf": [{ "$ref": "#/$defs/typeString" }, { "$ref": "#/$defs/messageTypeName" }] },
@@ -72,6 +72,10 @@
                     "then": { "required": ["$value"], "properties": { "$value": { "$ref": "#/$defs/messageElement" } } }
                 }
             ]
+        },
+        "reservedName": {
+            "description": "Names that metadata must not have: the keywords of JSON Schema that tools treat as a reference, an identifier, an anchor or a set of definitions, and may act on by replacing or moving an object that has them. \"$schema\" is not in this list, since it is allowed at the document root. \"$comment\" is not reserved, since tools ignore it.",
+            "enum": ["$ref", "$id", "$anchor", "$defs", "$dynamicRef", "$dynamicAnchor", "$recursiveRef", "$recursiveAnchor", "$vocabulary"]
         },
         "nestedEnvelopes": {
             "description": "Finds the envelopes inside a value of any type, and checks each one as an \"envelope\". No plain form has a property name starting with \"$\", since map keys that start with it are escaped, so an object with such a name is an envelope wherever it appears. The items of arrays and the properties of other objects are searched in turn, and so is the \"$value\" of each envelope found, but not its metadata, which may hold any JSON value. This does not check that an envelope is in a place that allows one, such as not an element of an array, or that its value has the declared type, which need the type.",
@@ -295,11 +299,11 @@
         },
 
         "double": {
-            "description": "A 64-bit floating point number. Writers use the shortest decimal that reads back to the same value, so that finite values are not rounded. NaN and the infinities, which JSON cannot represent, are the strings \"NaN\", \"Infinity\" and \"-Infinity\". Readers reject a number too large for a double, such as 1e400, and do not read it as infinity. Where exact bits matter, such as NaN payloads, negative zero, or JSON libraries that round numbers, use \"$b64value\".",
+            "description": "A 64-bit floating point number. Writers write a number of at most 17 significant digits that reads back to the same value, so that finite values are not rounded; any legal JSON number format may be used. NaN and the infinities, which JSON cannot represent, are the strings \"NaN\", \"Infinity\" and \"-Infinity\". Readers reject a number too large for a double, such as 1e400, and do not read it as infinity. Where exact bits matter, such as NaN payloads, negative zero, or JSON libraries that round numbers, use \"$b64value\".",
             "anyOf": [{ "type": "number" }, { "enum": ["NaN", "Infinity", "-Infinity"] }]
         },
         "single": {
-            "description": "A 32-bit floating point number, written as a JSON number. Writers use the shortest decimal that reads back to the same single value. Readers convert the decimal directly to single, not by way of double, since rounding twice gives a different single for some decimals. NaN and the infinities are the strings \"NaN\", \"Infinity\" and \"-Infinity\". Readers reject a number too large for a single, such as 1e39, and do not read it as infinity. The limits here are the double nearest to the smallest magnitude that rounds to infinity, halfway between the largest single and 2^128. They are inclusive, because decimals just below that magnitude are valid singles and are read as this double by a validator, so readers must still reject the few decimals at or just above it. \"$b64value\" holds 4 bytes per element.",
+            "description": "A 32-bit floating point number, written as a JSON number. Writers write a number of at most 9 significant digits that reads back to the same single value; any legal JSON number format may be used. Readers convert the decimal directly to single, not by way of double, since rounding twice gives a different single for some decimals. NaN and the infinities are the strings \"NaN\", \"Infinity\" and \"-Infinity\". Readers reject a number too large for a single, such as 1e39, and do not read it as infinity. The limits here are the double nearest to the smallest magnitude that rounds to infinity, halfway between the largest single and 2^128. They are inclusive, because decimals just below that magnitude are valid singles and are read as this double by a validator, so readers must still reject the few decimals at or just above it. \"$b64value\" holds 4 bytes per element.",
             "anyOf": [{ "type": "number", "minimum": -3.4028235677973366e38, "maximum": 3.4028235677973366e38 }, { "enum": ["NaN", "Infinity", "-Infinity"] }]
         },
         "int8": { "type": "integer", "minimum": -128, "maximum": 127 },
@@ -525,10 +529,10 @@
             "anyOf": [{ "type": "array" }, { "$ref": "#/$defs/elementData/$defs/b64" }],
             "$defs": {
                 "b64": {
-                    "description": "An envelope with \"$b64value\". It may hold metadata, as any envelope may, but not \"$value\" or \"$type\", since ElementType gives the type, and not \"$schema\" or \"$robotraconteur-robdef\", which are only allowed at the document root. As in any envelope, metadata must not be named \"$ref\" or \"$id\".",
+                    "description": "An envelope with \"$b64value\". It may hold metadata, as any envelope may, but not \"$value\" or \"$type\", since ElementType gives the type, and not \"$schema\" or \"$robotraconteur-robdef\", which are only allowed at the document root. As in any envelope, metadata must not have one of the names of \"reservedName\".",
                     "type": "object",
                     "required": ["$b64value"],
-                    "propertyNames": { "pattern": "^\\$", "not": { "enum": ["$value", "$type", "$schema", "$robotraconteur-robdef", "$ref", "$id"] } },
+                    "propertyNames": { "pattern": "^\\$", "not": { "anyOf": [{ "enum": ["$value", "$type", "$schema", "$robotraconteur-robdef"] }, { "$ref": "#/$defs/reservedName" }] } },
                     "properties": { "$b64value": { "$ref": "#/$defs/b64value" } }
                 },
                 "double": { "anyOf": [{ "type": "array", "items": { "$ref": "#/$defs/double" } }, { "$ref": "#/$defs/elementData/$defs/b64" }] },

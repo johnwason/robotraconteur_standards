@@ -152,7 +152,7 @@
                             "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
                             "properties": {
                                 "$type": {
-                                    "const": "double[3]"
+                                    "pattern": "^double\\[[0-9]*-?\\]$"
                                 },
                                 "$value": {
                                     "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
@@ -178,7 +178,7 @@
                             "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
                             "properties": {
                                 "$type": {
-                                    "const": "uint8[]"
+                                    "pattern": "^uint8\\[[0-9]*-?\\]$"
                                 },
                                 "$value": {
                                     "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
@@ -290,7 +290,7 @@
                             "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
                             "properties": {
                                 "$type": {
-                                    "const": "experimental.json_example.Point[]"
+                                    "pattern": "^experimental\\.json_example\\.Point\\[[0-9]*-?\\]$"
                                 },
                                 "$value": {
                                     "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
@@ -332,7 +332,7 @@
                             "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/valueEnvelope",
                             "properties": {
                                 "$type": {
-                                    "const": "experimental.json_example.Sample[]"
+                                    "pattern": "^experimental\\.json_example\\.Sample\\[[0-9]*-?\\]$"
                                 },
                                 "$value": {
                                     "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
@@ -527,7 +527,7 @@
                             "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/envelope",
                             "properties": {
                                 "$type": {
-                                    "const": "single[2]"
+                                    "pattern": "^single\\[[0-9]*-?\\]$"
                                 },
                                 "$value": {
                                     "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/array",
@@ -724,25 +724,6 @@
                                 "additionalProperties": {
                                     "$ref": "#/$defs/varvalue"
                                 }
-                            }
-                        }
-                    }
-                },
-                {
-                    "if": {
-                        "required": [
-                            "$type"
-                        ],
-                        "properties": {
-                            "$type": {
-                                "pattern": "^experimental\\.json_example\\.[a-zA-Z0-9_]+(?:[\\[{]|$)"
-                            }
-                        }
-                    },
-                    "then": {
-                        "properties": {
-                            "$type": {
-                                "pattern": "^(?:experimental\\.json_example\\.Mode|experimental\\.json_example\\.Point|experimental\\.json_example\\.Sample|experimental\\.json_example\\.Reading)(?:[\\[{]|$)"
                             }
                         }
                     }

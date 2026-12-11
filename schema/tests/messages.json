@@ -97,6 +97,7 @@
             {"description": "bad element deep inside", "data": {"ElementType": 101, "Data": [{"ElementType": 108, "Data": [{"ElementType": 4, "Data": [-1]}]}]}, "valid": false},
             {"description": "base64 with $ref", "data": {"ElementType": 1, "Data": {"$ref": "x", "$b64value": "AAAA"}}, "valid": false},
             {"description": "base64 with a $robotraconteur- name of an extension", "data": {"ElementType": 1, "Data": {"$robotraconteur-x": 1, "$b64value": "AAAA"}}, "valid": true},
+            {"description": "base64 with $anchor", "data": {"ElementType": 1, "Data": {"$anchor": "x", "$b64value": "AAAA"}}, "valid": false},
             {"description": "base64 with $robotraconteur-robdef", "data": {"ElementType": 1, "Data": {"$robotraconteur-robdef": [], "$b64value": "AAAA"}}, "valid": false}
         ]
     }

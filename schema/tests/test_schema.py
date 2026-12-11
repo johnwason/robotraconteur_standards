@@ -323,6 +323,35 @@ def test_generated_varvalue_without_a_named_document_type():
     assert list(validator.iter_errors(document({"x": 0})))
 
 
+def test_generated_unknown_varvalue_types():
+    """A varvalue of a type that the service definition does not define is accepted, or rejected by a strict schema."""
+    robdef = (GENERATED / "experimental.json_example.robdef").read_text(encoding="utf-8")
+    registry = Registry().with_resource(SCHEMA_URI, Resource.from_contents(SCHEMA))
+
+    def errors(schema, type_text, value):
+        document = copy.deepcopy(READING)
+        document["$value"]["extra"] = {"$type": type_text, "$value": value}
+        return list(Draft202012Validator(schema, registry=registry).iter_errors(document))
+
+    lenient = robdef_schema.generate([robdef], "experimental.json_example.Reading")
+    assert lenient == robdef_schema.generate([robdef], "experimental.json_example.Reading", "accept")
+    strict = robdef_schema.generate([robdef], "experimental.json_example.Reading", "reject")
+    Draft202012Validator.check_schema(strict)
+    assert set(_referenced_definitions(strict)) <= PUBLIC_DEFINITIONS
+    for unknown in ("experimental.json_example.Nope", "experimental.json_example.Nope[]", "experimental.json_example.Nope{list}"):
+        assert not errors(lenient, unknown, None)
+        assert errors(strict, unknown, None)
+    # Both check the types that the service definition defines, and neither checks those of another
+    for schema in (lenient, strict):
+        assert not errors(schema, "experimental.json_example.Point", {"x": 0, "y": 0})
+        assert errors(schema, "experimental.json_example.Point", {"x": 0})
+        assert not errors(schema, "other.service.Thing", {"a": 1})
+        assert not errors(schema, "experimental.json_example2.Thing", {"a": 1})
+        assert not errors(schema, "experimental.json_example.sub.Thing", {"a": 1})
+    with pytest.raises(robdef_schema.SchemaError):
+        robdef_schema.generate([robdef], "experimental.json_example.Reading", "warn")
+
+
 INVALID_TYPES = [
     "double[0]", "double[03]", "double[-]", "double[3-,]", "double[2,3,]", "double[1,2-]", "string[3]", "varvalue[]",
     "varvalue", "void", "Reading", "double{list}x", "double\n", "experimental.json_example.Reading[]",
