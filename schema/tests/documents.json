@@ -116,7 +116,23 @@
             {"description": "unescaped key in a map with string keys", "data": {"$type": "double{string}", "$value": {"%rate": 1}}, "valid": false},
             {"description": "list of varvalue", "data": {"$type": "varvalue{list}", "$value": [null, {"$type": "double", "$value": 1}]}, "valid": true},
             {"description": "list of varvalue with an item that is not a varvalue", "data": {"$type": "varvalue{list}", "$value": [1]}, "valid": false},
-            {"description": "map of varvalue with a bad value", "data": {"$type": "varvalue{string}", "$value": {"a": {"$type": "double", "$value": "x"}}}, "valid": false}
+            {"description": "map of varvalue with a bad value", "data": {"$type": "varvalue{string}", "$value": {"a": {"$type": "double", "$value": "x"}}}, "valid": false},
+            {"description": "multidimensional array as base64", "data": {"$type": "double[*]", "$b64value": "AAAA"}, "valid": false},
+            {"description": "fixed multidimensional array as base64", "data": {"$type": "double[2,2]", "$b64value": "AAAA"}, "valid": false},
+            {"description": "multidimensional array of a named type as base64", "data": {"$type": "a.B[*]", "$b64value": "AAAA"}, "valid": false},
+            {"description": "list of numbers with items in envelopes", "data": {"$type": "double{list}", "$value": [1, "NaN", {"$value": 2}, {"$type": "double", "$b64value": "AAAAAAAA+D8="}]}, "valid": true},
+            {"description": "list of numbers with a bad item", "data": {"$type": "double{list}", "$value": [1, "x"]}, "valid": false},
+            {"description": "list of numbers with an item of another type", "data": {"$type": "double{list}", "$value": [{"$type": "single", "$value": 1}]}, "valid": false},
+            {"description": "map of strings", "data": {"$type": "string{int32}", "$value": {"1": "a", "2": {"$type": "string", "$value": "b"}}}, "valid": true},
+            {"description": "map of strings with a bad value", "data": {"$type": "string{int32}", "$value": {"1": 5}}, "valid": false},
+            {"description": "map of strings with a value in base64", "data": {"$type": "string{string}", "$value": {"a": {"$b64value": "AAAA"}}}, "valid": false},
+            {"description": "list of arrays", "data": {"$type": "uint8[]{list}", "$value": [[1, 2], {"$type": "uint8[]", "$b64value": "AQI="}]}, "valid": true},
+            {"description": "list of arrays with a scalar item", "data": {"$type": "uint8[]{list}", "$value": [1]}, "valid": false},
+            {"description": "list of arrays with a bad element", "data": {"$type": "uint8[4]{list}", "$value": [[1, 2, 3, 256]]}, "valid": false},
+            {"description": "map of multidimensional arrays", "data": {"$type": "int32[2,2]{string}", "$value": {"a": {"dims": [2, 2], "array": [1, 2, 3, 4]}, "b": {"$type": "int32[2,2]", "$value": {"dims": [2, 2], "array": {"$b64value": "AAAA"}}}}}, "valid": true},
+            {"description": "map of multidimensional arrays with a flat array", "data": {"$type": "int32[2,2]{string}", "$value": {"a": [1, 2, 3, 4]}}, "valid": false},
+            {"description": "map of multidimensional arrays with a value in base64", "data": {"$type": "int32[*]{string}", "$value": {"a": {"$b64value": "AAAA"}}}, "valid": false},
+            {"description": "list of a named type is not checked", "data": {"$type": "a.B{list}", "$value": [1, "x"]}, "valid": true}
         ]
     },
     {
@@ -124,8 +140,9 @@
         "tests": [
             {"description": "metadata", "data": {"$type": "double", "$value": 1.5, "$units": "s", "$comment": "x", "$robotraconteur": 1, "$Ref": 2}, "valid": true},
             {"description": "$robotraconteur-robdef", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-robdef": []}, "valid": true},
-            {"description": "misspelled $robotraconteur-robdef", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-robdefs": []}, "valid": false},
-            {"description": "unknown $robotraconteur- name", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-units": "s"}, "valid": false},
+            {"description": "another $robotraconteur- name, which this schema cannot tell from a misspelled one", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-robdefs": []}, "valid": true},
+            {"description": "$robotraconteur- name of an extension", "data": {"$type": "double", "$value": 1.5, "$robotraconteur-units": "s"}, "valid": true},
+            {"description": "$robotraconteur- name of a newer minor version", "data": {"$schema": "https://robotraconteur.com/schemas/json/1.1/robotraconteur.schema.json", "$type": "double", "$value": 1.5, "$robotraconteur-units": "s"}, "valid": true},
             {"description": "$ref", "data": {"$type": "double", "$value": 1.5, "$ref": "#/x"}, "valid": false},
             {"description": "$id", "data": {"$type": "double", "$value": 1.5, "$id": "x"}, "valid": false}
         ]
@@ -147,7 +164,7 @@
             {"description": "structure field with $id", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "$id": "x"}}}, "valid": false},
             {"description": "structure field with $schema", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "$schema": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json"}}}, "valid": false},
             {"description": "structure field with $robotraconteur-robdef", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "$robotraconteur-robdef": []}}}, "valid": false},
-            {"description": "structure field with an unknown $robotraconteur- name", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "$robotraconteur-units": "s"}}}, "valid": false},
+            {"description": "structure field with a $robotraconteur- name of an extension", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "$robotraconteur-units": "s"}}}, "valid": true},
             {"description": "structure field mixing names with and without $", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "units": "s"}}}, "valid": false},
             {"description": "metadata directly in a structure", "data": {"$type": "experimental.a.S", "$value": {"x": 1, "$units": "s"}}, "valid": false},
             {"description": "structure field holding an envelope in an envelope", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": {"$value": 1}}}}, "valid": false},

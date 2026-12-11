@@ -229,7 +229,10 @@
             {"description": "{\"a\\n\": 1}", "data": {"a\n": 1}, "valid": false},
             {"description": "{\"a\\r\": 1}", "data": {"a\r": 1}, "valid": false},
             {"description": "{\"x\": 1, \"$units\": \"s\"}", "data": {"x": 1, "$units": "s"}, "valid": false},
-            {"description": "{\"caf\\u00e9\": 1}", "data": {"caf\u00e9": 1}, "valid": false}
+            {"description": "{\"caf\\u00e9\": 1}", "data": {"caf\u00e9": 1}, "valid": false},
+            {"description": "{\"end\": 1}", "data": {"end": 1}, "valid": false},
+            {"description": "{\"double\": 1}", "data": {"double": 1}, "valid": false},
+            {"description": "{\"ending\": 1, \"Double\": 2}", "data": {"ending": 1, "Double": 2}, "valid": true}
         ]
     },
     {
@@ -239,6 +242,7 @@
             {"description": "{\"a\": 1}", "data": {"a": 1}, "valid": true},
             {"description": "null", "data": null, "valid": false},
             {"description": "{\"a_\": 1}", "data": {"a_": 1}, "valid": false},
+            {"description": "{\"struct\": 1}", "data": {"struct": 1}, "valid": false},
             {"description": "[1]", "data": [1], "valid": false}
         ]
     },
@@ -249,6 +253,7 @@
             {"description": "{\"x\": 0.5, \"y\": 0, \"z\": 1.2}", "data": {"x": 0.5, "y": 0, "z": 1.2}, "valid": true},
             {"description": "null", "data": null, "valid": false},
             {"description": "{\"x_\": 1}", "data": {"x_": 1}, "valid": false},
+            {"description": "{\"single\": 1}", "data": {"single": 1}, "valid": false},
             {"description": "[1, 2, 3]", "data": [1, 2, 3], "valid": false}
         ]
     },
@@ -256,22 +261,18 @@
         "description": "enum",
         "def": "enumValue",
         "tests": [
-            {"description": "jog", "data": "jog", "valid": true},
             {"description": "7", "data": 7, "valid": true},
             {"description": "-1", "data": -1, "valid": true},
-            {"description": "{\"value\": 2, \"name\": \"jog\"}", "data": {"value": 2, "name": "jog"}, "valid": true},
-            {"description": "{\"value\": 2}", "data": {"value": 2}, "valid": true},
-            {"description": "jog_", "data": "jog_", "valid": false},
-            {"description": "2jog", "data": "2jog", "valid": false},
-            {"description": "'jog\\n'", "data": "jog\n", "valid": false},
-            {"description": "'jog\\r'", "data": "jog\r", "valid": false},
+            {"description": "0", "data": 0, "valid": true},
+            {"description": "2147483647", "data": 2147483647, "valid": true},
+            {"description": "a name", "data": "jog", "valid": false},
+            {"description": "an object", "data": {"value": 2, "name": "jog"}, "valid": false},
+            {"description": "a number as a string", "data": "2", "valid": false},
             {"description": "1.5", "data": 1.5, "valid": false},
             {"description": "2147483648", "data": 2147483648, "valid": false},
+            {"description": "-2147483649", "data": -2147483649, "valid": false},
             {"description": "null", "data": null, "valid": false},
-            {"description": "{\"name\": \"jog\"}", "data": {"name": "jog"}, "valid": false},
-            {"description": "{\"value\": 2, \"name\": 3}", "data": {"value": 2, "name": 3}, "valid": false},
-            {"description": "{\"value\": 2, \"note\": \"x\"}", "data": {"value": 2, "note": "x"}, "valid": false},
-            {"description": "{\"value\": \"jog\"}", "data": {"value": "jog"}, "valid": false}
+            {"description": "true", "data": true, "valid": false}
         ]
     },
     {
@@ -311,6 +312,7 @@
             {"description": "null", "data": null, "valid": true},
             {"description": "{}", "data": {}, "valid": true},
             {"description": "{\"serial\": 1, \"%24units\": 2, \"%25rate\": 3, \"a$b%c\": 4, \"\": 5, \"\\n\": 6}", "data": {"serial": 1, "%24units": 2, "%25rate": 3, "a$b%c": 4, "": 5, "\n": 6}, "valid": true},
+            {"description": "keywords as keys", "data": {"end": 1, "string": 2}, "valid": true},
             {"description": "[]", "data": [], "valid": false},
             {"description": "{\"$units\": 1}", "data": {"$units": 1}, "valid": false},
             {"description": "{\"%rate\": 1}", "data": {"%rate": 1}, "valid": false},
@@ -336,7 +338,9 @@
             {"description": "{\"$type\": \"varvalue\", \"$value\": null}", "data": {"$type": "varvalue", "$value": null}, "valid": false},
             {"description": "{\"$type\": \"$message\", \"$value\": {\"Header\": {}, \"Entries\": []}}", "data": {"$type": "$message", "$value": {"Header": {}, "Entries": []}}, "valid": false},
             {"description": "{\"$type\": \"double\", \"$value\": 1, \"$schema\": \"x\"}", "data": {"$type": "double", "$value": 1, "$schema": "x"}, "valid": false},
-            {"description": "{\"$type\": \"double\", \"$value\": {\"$value\": 1}}", "data": {"$type": "double", "$value": {"$value": 1}}, "valid": false}
+            {"description": "{\"$type\": \"double\", \"$value\": {\"$value\": 1}}", "data": {"$type": "double", "$value": {"$value": 1}}, "valid": false},
+            {"description": "multidimensional array as base64", "data": {"$type": "double[*]", "$b64value": "AAAA"}, "valid": false},
+            {"description": "list of numbers with a bad item", "data": {"$type": "double{list}", "$value": ["x"]}, "valid": false}
         ]
     },
     {

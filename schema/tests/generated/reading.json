@@ -5,7 +5,7 @@
     "time": 1.5,
     "count": "9007199254740993",
     "label": "first",
-    "mode": "jog",
+    "mode": 1,
     "position": [
       0.1,
       0.2,

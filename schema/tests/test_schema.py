@@ -273,7 +273,7 @@ def test_public_definitions_exist():
     assert PUBLIC_DEFINITIONS <= set(SCHEMA["$defs"])
     spec = (DRAFT / "json_encoding.md").read_text(encoding="utf-8")
     table = spec[spec.index("### Generated Schemas"):]
-    for name in PUBLIC_DEFINITIONS - {"uint8", "int16", "uint16", "uint32", "int64"}:
+    for name in PUBLIC_DEFINITIONS - {"uint8", "int16", "uint16", "int32", "uint32", "int64"}:
         assert "`" + name + "`" in table, name
 
 
@@ -289,7 +289,7 @@ TYPE_CASES = [
     ("double[2,2]", {"dims": [2, 2], "array": [1, 2, 3, 4]}, [1, 2, 3, 4]),
     ("uint8[]{list}", [[1], []], [[256]]),
     ("varvalue{string}", {"a": None, "b": {"$type": "string", "$value": "c"}}, {"a": 1}),
-    ("experimental.json_example.Mode", "halt", "stop"),
+    ("experimental.json_example.Mode", 2, "halt"),
     ("experimental.json_example.Point[*]", {"dims": [1], "array": [{"x": 0, "y": 0}]}, {"dims": [1], "array": [{"x": 0}]}),
     ("experimental.json_example.Sample{int32}", {"1": {"channel": 1, "range": [0, 1], "gain": [1, 0, 0, 1]}}, {"1": None}),
 ]  # fmt: skip
@@ -357,7 +357,7 @@ def test_generator_joins_continued_lines():
     robdef = "service a.b\nenum E\n    x = 0, \\\n    y\nend\nstruct S\n    field dou\\\nble a\n    field E e\nend\n"
     schema = robdef_schema.generate([robdef], "a.b.S")
     assert schema["$defs"]["a.b.S"]["required"] == ["a", "e"]
-    assert schema["$defs"]["a.b.E"]["anyOf"][0] == {"enum": ["x", "y"]}
+    assert schema["$defs"]["a.b.S"]["properties"]["e"]["anyOf"][0] == {"$ref": "#/$defs/a.b.E"}
 
 
 # ---------------------------------------------------------------------------

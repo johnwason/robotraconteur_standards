@@ -304,9 +304,7 @@ class Generator:
             return
         service, kind, items = self.types.lookup(qualified)
         if kind == "enum":
-            self.defs[qualified] = {
-                "anyOf": [{"enum": list(items)}, _base("int32"), dict(_base("enumValue"), type="object")]
-            }
+            self.defs[qualified] = _base("enumValue")
             return
         schema = self.defs[qualified] = dict(_base("structure" if kind == "struct" else kind))
         context = None if kind == "struct" else kind

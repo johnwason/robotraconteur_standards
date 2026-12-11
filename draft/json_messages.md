@@ -111,7 +111,7 @@ Message elements are limited by the nesting limit of the [JSON Encoding Standard
 
 ## Flags
 
-Each property in the tables above is present when its flag is set. A writer that stores a message exactly writes every property whose flag is set, even when its value is empty, and writes no others. The flags can then be derived from the properties present, and are written only when they differ from the derived flags:
+The flags are those of the [Message Version 4 Serialization Format](message_v4.md), which defines their bits and the field that each one controls. Each property in the tables above is present when its flag is set. A writer that stores a message exactly writes every property whose flag is set, even when its value is empty, and writes no others. The flags can then be derived from the properties present, and are written only when they differ from the derived flags:
 
 * Element flags can always be derived.
 * Entry flags can always be derived.
@@ -121,13 +121,9 @@ A reader serializing a message uses `MessageFlags`, `EntryFlags`, or `ElementFla
 
 When the flags are stated, the flag of every property present must be set, and readers must reject the message otherwise. MULTIPLE_ENTRIES is not checked against the number of entries. A flag may be set without its property: the field then has its default value, an empty string, zero, or an all-zero NodeID. Stated `ElementFlags` must not have ELEMENT_NUMBER together with ELEMENT_NAME_STR or ELEMENT_NAME_CODE.
 
-Writers may instead leave out empty strings, and an `Error` of 0, for readability. The message then has the same content, but its version 4 serialization may differ, and the derived flags may lack flags that version 2 serialization requires. A reader serializing such a message to version 2 must use the version 2 flags for every header, entry, and element that does not state its flags:
+Writers may instead leave out empty strings, and an `Error` of 0, for readability. The message then has the same content, but its derived flags, and so its version 4 serialization, differ from those of the message it was written from.
 
-* Header: ROUTING_INFO, ENDPOINT_INFO, META_INFO, and MULTIPLE_ENTRIES.
-* Entry: SERVICE_PATH_STR, MEMBER_NAME_STR, REQUEST_ID, ERROR, and META_INFO.
-* Element: ELEMENT_NAME_STR, ELEMENT_TYPE_NAME_STR, and META_INFO, with ELEMENT_NUMBER in place of ELEMENT_NAME_STR for numbered elements.
-
-A reader that holds messages independently of the serialization version, as Robot Raconteur Core does, may combine the two: when flags are not stated, it uses the derived flags together with these version 2 flags, leaving out a `_STR` flag where only the matching `_CODE` property is present. The message can then be serialized as either version, since version 4 serialization recomputes the flags that depend on content, such as META_INFO and MULTIPLE_ENTRIES. A writer for such a reader states the flags only when they differ from the flags the reader would use, so that messages built by Robot Raconteur Core, which start with the version 2 flags, are written without flags.
+The version 2 format has no flags: it always sends the fields it has. A reader serializing a message to version 2 ignores the flags, and writes the default value for each version 2 field whose property is absent.
 
 ## Readers
 

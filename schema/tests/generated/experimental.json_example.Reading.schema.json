@@ -16,22 +16,7 @@
     },
     "$defs": {
         "experimental.json_example.Mode": {
-            "anyOf": [
-                {
-                    "enum": [
-                        "idle",
-                        "jog",
-                        "halt"
-                    ]
-                },
-                {
-                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/int32"
-                },
-                {
-                    "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/enumValue",
-                    "type": "object"
-                }
-            ]
+            "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/enumValue"
         },
         "experimental.json_example.Point": {
             "$ref": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json#/$defs/namedarray",
