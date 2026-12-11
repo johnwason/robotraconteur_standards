@@ -129,5 +129,34 @@
             {"description": "$ref", "data": {"$type": "double", "$value": 1.5, "$ref": "#/x"}, "valid": false},
             {"description": "$id", "data": {"$type": "double", "$value": 1.5, "$id": "x"}, "valid": false}
         ]
+    },
+    {
+        "description": "envelopes inside a value",
+        "tests": [
+            {"description": "metadata on a list item", "data": {"$type": "double{list}", "$value": [{"$value": 1, "$units": "s"}, 2]}, "valid": true},
+            {"description": "metadata on a map value", "data": {"$type": "double{string}", "$value": {"k": {"$value": 1, "$units": "s"}}}, "valid": true},
+            {"description": "metadata on a structure field", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "$units": "s"}}}, "valid": true},
+            {"description": "base64 on a structure field", "data": {"$type": "experimental.a.S", "$value": {"x": {"$type": "double", "$b64value": "AAAAAAAA+D8="}}}, "valid": true},
+            {"description": "metadata deep inside a value", "data": {"$type": "experimental.a.S{list}", "$value": [{"x": [{"y": {"z": {"$value": 1, "$units": "s"}}}]}]}, "valid": true},
+            {"description": "an envelope inside the value of a nested envelope", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": {"y": {"$value": 1, "$units": "s"}}}}}, "valid": true},
+            {"description": "metadata holds any JSON", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "$note": {"$ref": "#/x", "a": [{"$id": 1, "b": 2}]}}}}, "valid": true},
+            {"description": "plain values with $ in strings and escaped keys", "data": {"$type": "experimental.a.S", "$value": {"x": "$units", "y": {"%24units": 1, "": 2}}}, "valid": true},
+            {"description": "list item without a value", "data": {"$type": "double{list}", "$value": [{"$units": "s"}]}, "valid": false},
+            {"description": "map value with $value and $b64value", "data": {"$type": "double{string}", "$value": {"k": {"$value": 1, "$b64value": "AAAAAAAA+D8="}}}, "valid": false},
+            {"description": "structure field with $ref", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "$ref": "#/x"}}}, "valid": false},
+            {"description": "structure field with $id", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "$id": "x"}}}, "valid": false},
+            {"description": "structure field with $schema", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "$schema": "https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json"}}}, "valid": false},
+            {"description": "structure field with $robotraconteur-robdef", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "$robotraconteur-robdef": []}}}, "valid": false},
+            {"description": "structure field with an unknown $robotraconteur- name", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "$robotraconteur-units": "s"}}}, "valid": false},
+            {"description": "structure field mixing names with and without $", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": 1, "units": "s"}}}, "valid": false},
+            {"description": "metadata directly in a structure", "data": {"$type": "experimental.a.S", "$value": {"x": 1, "$units": "s"}}, "valid": false},
+            {"description": "structure field holding an envelope in an envelope", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": {"$value": 1}}}}, "valid": false},
+            {"description": "structure field with an invalid $type", "data": {"$type": "experimental.a.S", "$value": {"x": {"$type": "double[0]", "$value": 1}}}, "valid": false},
+            {"description": "structure field with invalid base64", "data": {"$type": "experimental.a.S", "$value": {"x": {"$b64value": "A A"}}}, "valid": false},
+            {"description": "string in base64 in a list item", "data": {"$type": "string{list}", "$value": [{"$type": "string", "$b64value": "AAAA"}]}, "valid": false},
+            {"description": "bad envelope deep inside a value", "data": {"$type": "experimental.a.S{list}", "$value": [{"x": [{"y": {"z": {"$units": "s"}}}]}]}, "valid": false},
+            {"description": "bad envelope inside the value of a nested envelope", "data": {"$type": "experimental.a.S", "$value": {"x": {"$value": {"y": {"$value": 1, "$ref": "#/x"}}}}}, "valid": false},
+            {"description": "bad envelope inside a varvalue", "data": {"$type": "varvalue{list}", "$value": [{"$type": "experimental.a.S", "$value": {"x": {"$units": "s"}}}]}, "valid": false}
+        ]
     }
 ]

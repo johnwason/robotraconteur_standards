@@ -85,5 +85,8 @@
     {"description": "varvalue of a list of structures with a bad item", "path": ["$value", "extra"], "value": {"$type": "experimental.json_example.Reading{list}", "$value": [5]}, "valid": false},
     {"description": "varvalue of a map of namedarrays", "path": ["$value", "extra"], "value": {"$type": "experimental.json_example.Point{string}", "$value": {"a": {"x": 0, "y": 0}, "b": {"$type": "experimental.json_example.Point", "$b64value": "AAAAAAAAAAAAAAAAAAAAAA=="}}}, "valid": true},
     {"description": "varvalue of a map of namedarrays with a bad item", "path": ["$value", "extra"], "value": {"$type": "experimental.json_example.Point{string}", "$value": {"a": 5}}, "valid": false},
-    {"description": "varvalue of a map of namedarray arrays with an item of another type", "path": ["$value", "extra"], "value": {"$type": "experimental.json_example.Point[]{int32}", "$value": {"1": {"$type": "experimental.json_example.Point", "$value": {"x": 0, "y": 0}}}}, "valid": false}
+    {"description": "varvalue of a map of namedarray arrays with an item of another type", "path": ["$value", "extra"], "value": {"$type": "experimental.json_example.Point[]{int32}", "$value": {"1": {"$type": "experimental.json_example.Point", "$value": {"x": 0, "y": 0}}}}, "valid": false},
+    {"description": "unknown field holding an envelope with metadata", "path": ["$value", "added"], "value": {"$value": 1, "$units": "s"}, "valid": true},
+    {"description": "unknown field holding an envelope without a value", "path": ["$value", "added"], "value": {"$units": "s"}, "valid": false},
+    {"description": "unknown field holding an envelope with $ref, inside a list", "path": ["$value", "added"], "value": [{"a": {"$value": 1, "$ref": "#/x"}}], "valid": false}
 ]

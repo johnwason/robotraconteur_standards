@@ -334,14 +334,14 @@ Readers must decode the value with the type given by the root `$type` and the se
 * The byte count of a `$b64value` is a whole number of elements, and meets the length of the type.
 * The value of a `varvalue` matches its `$type`.
 * A `$type` outside the root and `varvalue` names the declared type.
-* `$schema` and `$robotraconteur-robdef` appear only at the root. The schema checks this only where it describes an envelope, such as in a `varvalue`.
+* An envelope appears only where one is allowed, and not as an element of an array. The schema checks the form of every envelope, but only a schema generated for the type knows where one is allowed.
 * A structure, pod, or namedarray has every field, and its other property names are valid field names.
 * Strings and property names have no unpaired surrogates.
 * JSON is nested at most 512 deep, and property names are unique.
 
 ## JSON Schema
 
-[robotraconteur.schema.json](robotraconteur.schema.json), with `$id` `https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json`, validates the structure of a document: the root envelope, type strings, envelopes, and the messages of the [JSON Message Profile](json_messages.md) in full. At the root and in every `varvalue`, which always state a `$type`, it checks `$value` against the type as far as the name of the type allows: strings, numbers, arrays and multidimensional arrays of numbers are checked in full, apart from array lengths and dimensions and including an `array` that is an envelope, and a list or map is checked to be an array or an object with valid keys. The items of a list or map of `varvalue` are checked as `varvalue`s. Values of named types, and the items of other lists and maps, depend on service definitions, so it does not check them. Its patterns use only regular expression features that common engines share, with no lookahead, and with ASCII character classes written out instead of `\w` and `\s`, which match Unicode characters in some engines. Each string that a pattern anchors at its end is also checked not to end with a line terminator, which is a line feed, carriage return, U+0085, U+2028, or U+2029, since some engines let `$` match before one. Where an envelope states a `$type` that is a string or a container, it rejects `$b64value`.
+[robotraconteur.schema.json](robotraconteur.schema.json), with `$id` `https://robotraconteur.com/schemas/json/1.0/robotraconteur.schema.json`, validates the structure of a document: the root envelope, type strings, envelopes, and the messages of the [JSON Message Profile](json_messages.md) in full. It checks every envelope in the document, at any depth: since no plain form has a property name starting with `$`, any object with such a name is checked as an envelope, with only `$` names, exactly one of `$value` and `$b64value`, a valid `$type`, valid metadata names, and no `$schema` or `$robotraconteur-robdef` below the root. Metadata is not searched, since it may hold any JSON value. At the root and in every `varvalue`, which always state a `$type`, it checks `$value` against the type as far as the name of the type allows: strings, numbers, arrays and multidimensional arrays of numbers are checked in full, apart from array lengths and dimensions and including an `array` that is an envelope, and a list or map is checked to be an array or an object with valid keys. The items of a list or map of `varvalue` are checked as `varvalue`s. Values of named types, and the items of other lists and maps, depend on service definitions, so it does not check them. Its patterns use only regular expression features that common engines share, with no lookahead, and with ASCII character classes written out instead of `\w` and `\s`, which match Unicode characters in some engines. Each string that a pattern anchors at its end is also checked not to end with a line terminator, which is a line feed, carriage return, U+0085, U+2028, or U+2029, since some engines let `$` match before one. Where an envelope states a `$type` that is a string or a container, it rejects `$b64value`.
 
 ### Generated Schemas
 
@@ -359,7 +359,7 @@ A schema for the documents of a specific type can be generated from service defi
 | `envelope` | An envelope anywhere other than the root |
 | `valueEnvelope` | An `envelope` that must hold `$value`, for types that have no base64 form |
 
-The other definitions, including `envelopeCommon`, `typedValue`, and those of the [JSON Message Profile](json_messages.md), are parts of the schema itself, and may change in a minor version.
+The other definitions, including `envelopeCommon`, `nestedEnvelopes`, `typedValue`, and those of the [JSON Message Profile](json_messages.md), are parts of the schema itself, and may change in a minor version.
 
 A generated schema is built by these rules:
 
