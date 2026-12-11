@@ -344,8 +344,8 @@ class Generator:
                 # A type of this service definition must be one that it defines
                 known = "|".join(_pattern(n) for n in names)
                 rule(
-                    {"pattern": "^" + _pattern(service) + r"\.[a-zA-Z0-9_]+(?:[\[{]|$)"},
-                    {"properties": {"$type": {"pattern": "^(?:" + known + r")(?:[\[{]|$)"} if names else False}},
+                    {"pattern": "^" + _pattern(service) + r"\.[a-zA-Z0-9_]+(?:\[|\{|$)"},
+                    {"properties": {"$type": {"pattern": "^(?:" + known + r")(?:\[|\{|$)"} if names else False}},
                 )
             # Otherwise a type that the service definition does not define, such as one that a
             # newer version of it adds, has no rule here, and is accepted without being checked

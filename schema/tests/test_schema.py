@@ -323,6 +323,111 @@ def test_generated_varvalue_without_a_named_document_type():
     assert list(validator.iter_errors(document({"x": 0})))
 
 
+# Service definitions that import each other: "app" imports "geom", which imports "units"
+UNITS_ROBDEF = "service ex.units\n\nstdver 0.10\n\nenum Unit\n    meter = 0,\n    foot\nend\n\nstruct Scale\n    field double factor\nend\n"
+GEOM_ROBDEF = (
+    "service ex.geom\n\nstdver 0.10\n\nimport ex.units\n\nnamedarray Vec\n    field double x\n    field double y\nend\n\n"
+    "struct Pose\n    field Vec p\n    field ex.units.Unit unit\nend\n"
+)
+APP_ROBDEF = (
+    "service ex.app\n\nstdver 0.10\n\nimport ex.geom\nusing ex.geom.Pose\nusing ex.geom.Vec as V\n\n"
+    "struct S\n    field Pose pose\n    field V v\n    field ex.geom.Vec[2]{list} vl\n    field ex.app.S next\n    field varvalue any\nend\n\n"
+    "object O\n    property double end\n    function void f(double a)\nend\n"
+)
+OTHER_ROBDEF = "service ex.other\n\nstdver 0.10\n\nstruct T\n    field double x\nend\n"
+APP_VALUE = {
+    "pose": {"p": {"x": 1, "y": 2}, "unit": 1},
+    "v": {"x": 1, "y": 2},
+    "vl": [[{"x": 1, "y": 2}, {"x": 3, "y": 4}]],
+    "next": None,
+    "any": None,
+}
+
+
+def _app_errors(schema, field, value):
+    registry = Registry().with_resource(SCHEMA_URI, Resource.from_contents(SCHEMA))
+    document = {"$type": "ex.app.S", "$value": dict(APP_VALUE, **{field: value})}
+    return list(Draft202012Validator(schema, registry=registry).iter_errors(document))
+
+
+def test_generator_imports_and_using():
+    """Types of imported service definitions are found by their qualified names and by "using" aliases."""
+    schema = robdef_schema.generate([APP_ROBDEF, GEOM_ROBDEF, UNITS_ROBDEF, OTHER_ROBDEF], "ex.app.S")
+    Draft202012Validator.check_schema(schema)
+    assert set(_referenced_definitions(schema)) <= PUBLIC_DEFINITIONS
+    # The definitions are named by qualified names, whatever name the field used
+    assert {"ex.app.S", "ex.geom.Pose", "ex.geom.Vec", "ex.units.Unit"} <= set(schema["$defs"])
+    assert "ex.app.O" not in schema["$defs"]
+    assert not _app_errors(schema, "any", None)
+    # A field declared with "using" and with "using ... as"
+    assert _app_errors(schema, "pose", {"p": {"x": 1}, "unit": 1})
+    assert _app_errors(schema, "v", {"x": 1})
+    assert not _app_errors(schema, "v", {"$b64value": "AAAA"})
+    # A "$type" is the qualified name, not the alias
+    assert not _app_errors(schema, "pose", {"$type": "ex.geom.Pose", "$value": None})
+    assert _app_errors(schema, "pose", {"$type": "Pose", "$value": None})
+    assert _app_errors(schema, "pose", {"$type": "ex.app.Pose", "$value": None})
+    assert not _app_errors(schema, "v", {"$type": "ex.geom.Vec", "$value": {"x": 1, "y": 2}})
+    assert _app_errors(schema, "v", {"$type": "ex.app.V", "$value": {"x": 1, "y": 2}})
+    # A type of a service definition that an import imports
+    assert _app_errors(schema, "pose", {"p": {"x": 1, "y": 2}, "unit": "foot"})
+    # A container of a fixed length array of an imported type
+    assert _app_errors(schema, "vl", [[{"x": 1, "y": 2}]])
+    assert _app_errors(schema, "vl", [[{"x": 1, "y": 2}, {"x": 3}]])
+    # A field of the type itself, by its qualified name
+    assert not _app_errors(schema, "next", dict(APP_VALUE))
+    assert _app_errors(schema, "next", dict(APP_VALUE, v=None))
+
+
+def test_generated_varvalue_scope():
+    """A varvalue is checked for the service definition of the type and its imports, direct or not, and no others."""
+    texts = [APP_ROBDEF, GEOM_ROBDEF, UNITS_ROBDEF, OTHER_ROBDEF]
+    schema = robdef_schema.generate(texts, "ex.app.S")
+
+    def errors(type_text, value):
+        return _app_errors(schema, "any", {"$type": type_text, "$value": value})
+
+    assert not errors("ex.app.S", None) and errors("ex.app.S", {"pose": None})
+    assert not errors("ex.geom.Vec", {"x": 1, "y": 2}) and errors("ex.geom.Vec", {"x": 1})
+    assert not errors("ex.geom.Vec[]", [{"x": 1, "y": 2}]) and errors("ex.geom.Vec[]", [{"x": 1}])
+    assert not errors("ex.units.Scale", {"factor": 2}) and errors("ex.units.Scale", {})
+    assert not errors("ex.units.Scale{list}", [{"factor": 2}, None]) and errors("ex.units.Scale{list}", [{}])
+    assert not errors("ex.units.Unit", 1) and errors("ex.units.Unit", "foot")
+    # Not imported by ex.app: checked only as the schema of the standard checks it
+    assert not errors("ex.other.T", {}) and not errors("ex.other.T", 5)
+    # An object is not a value type, so it has no rule
+    assert "ex.app.O" not in json.dumps(schema)
+    # The service definition of the type alone, when its imports use nothing of the others
+    units = robdef_schema.generate(texts, "ex.units.Scale")
+    assert set(units.get("$defs", {})) == {"ex.units.Scale"}
+    # A type with no named type is checked against every service definition given
+    everything = robdef_schema.generate(texts, "varvalue{list}")
+    registry = Registry().with_resource(SCHEMA_URI, Resource.from_contents(SCHEMA))
+    validator = Draft202012Validator(everything, registry=registry)
+    for type_text, bad in (("ex.other.T", {}), ("ex.units.Scale", {}), ("ex.geom.Vec", {"x": 1}), ("ex.app.S", {})):
+        assert list(validator.iter_errors({"$type": "varvalue{list}", "$value": [{"$type": type_text, "$value": bad}]}))
+
+
+def test_generator_needs_the_imports_it_uses():
+    """A type of a service definition that is not given is an error, where the schema needs it."""
+    with pytest.raises(robdef_schema.SchemaError):
+        robdef_schema.generate([APP_ROBDEF], "ex.app.S")
+    with pytest.raises(robdef_schema.SchemaError):
+        robdef_schema.generate([APP_ROBDEF, GEOM_ROBDEF], "ex.app.S")
+    # A type that uses nothing of the missing service definition can still be given a schema
+    assert robdef_schema.generate([GEOM_ROBDEF], "ex.geom.Vec")["$defs"].keys() == {"ex.geom.Vec"}
+
+
+def test_generator_reads_crlf_and_comments():
+    """Line endings, comments, documentation comments and modifiers do not change the schema."""
+    plain = robdef_schema.generate([APP_ROBDEF, GEOM_ROBDEF, UNITS_ROBDEF], "ex.app.S")
+    noisy = APP_ROBDEF.replace("struct S\n", "## The structure\n# a comment\nstruct S\n    # inside\n").replace(
+        "field V v\n", "field V\tv [readonly]\n"
+    )
+    assert noisy != APP_ROBDEF
+    assert robdef_schema.generate([noisy.replace("\n", "\r\n"), GEOM_ROBDEF, UNITS_ROBDEF], "ex.app.S") == plain
+
+
 def test_generated_unknown_varvalue_types():
     """A varvalue of a type that the service definition does not define is accepted, or rejected by a strict schema."""
     robdef = (GENERATED / "experimental.json_example.robdef").read_text(encoding="utf-8")

@@ -243,6 +243,8 @@
             {"description": "null", "data": null, "valid": false},
             {"description": "{\"a_\": 1}", "data": {"a_": 1}, "valid": false},
             {"description": "{\"struct\": 1}", "data": {"struct": 1}, "valid": false},
+            {"description": "{\"a\\n\": 1}", "data": {"a\n": 1}, "valid": false},
+            {"description": "{\"a\\u2028\": 1}", "data": {"a\u2028": 1}, "valid": false},
             {"description": "[1]", "data": [1], "valid": false}
         ]
     },
@@ -254,6 +256,8 @@
             {"description": "null", "data": null, "valid": false},
             {"description": "{\"x_\": 1}", "data": {"x_": 1}, "valid": false},
             {"description": "{\"single\": 1}", "data": {"single": 1}, "valid": false},
+            {"description": "{\"x\\n\": 1}", "data": {"x\n": 1}, "valid": false},
+            {"description": "{\"x\\r\": 1}", "data": {"x\r": 1}, "valid": false},
             {"description": "[1, 2, 3]", "data": [1, 2, 3], "valid": false}
         ]
     },
@@ -354,6 +358,170 @@
             {"description": "'6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c\\n'", "data": "6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c\n", "valid": false},
             {"description": "'6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c\\u2029'", "data": "6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c\u2029", "valid": false},
             {"description": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6g}", "data": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6g}", "valid": false}
+        ]
+    },
+    {
+        "description": "type string is a string",
+        "def": "typeString",
+        "tests": [
+            {"description": "double", "data": "double", "valid": true},
+            {"description": "number", "data": 5, "valid": false},
+            {"description": "null", "data": null, "valid": false},
+            {"description": "array", "data": ["double"], "valid": false}
+        ]
+    },
+    {
+        "description": "base64",
+        "def": "b64value",
+        "tests": [
+            {"description": "empty", "data": "", "valid": true},
+            {"description": "padded", "data": "AA==", "valid": true},
+            {"description": "number", "data": 5, "valid": false},
+            {"description": "null", "data": null, "valid": false},
+            {"description": "array", "data": ["AAAA"], "valid": false}
+        ]
+    },
+    {
+        "description": "complex numbers, each part",
+        "def": "cdouble",
+        "tests": [
+            {"description": "both", "data": {"real": 0, "imag": 0}, "valid": true},
+            {"description": "no real", "data": {"imag": 0}, "valid": false},
+            {"description": "no imag", "data": {"real": 0}, "valid": false},
+            {"description": "imag as a string", "data": {"real": 0, "imag": "0"}, "valid": false},
+            {"description": "imag as NaN", "data": {"real": 0, "imag": "NaN"}, "valid": true}
+        ]
+    },
+    {
+        "description": "single complex numbers, each part",
+        "def": "csingle",
+        "tests": [
+            {"description": "both", "data": {"real": 0, "imag": 0}, "valid": true},
+            {"description": "no real", "data": {"imag": 0}, "valid": false},
+            {"description": "no imag", "data": {"real": 0}, "valid": false},
+            {"description": "imag out of range", "data": {"real": 0, "imag": 1e+39}, "valid": false},
+            {"description": "another property", "data": {"real": 0, "imag": 0, "x": 1}, "valid": false},
+            {"description": "array", "data": [0, 0], "valid": false},
+            {"description": "null", "data": null, "valid": false}
+        ]
+    },
+    {
+        "description": "int16 is an integer",
+        "def": "int16",
+        "tests": [
+            {"description": "1", "data": 1, "valid": true},
+            {"description": "1.5", "data": 1.5, "valid": false},
+            {"description": "a string", "data": "1", "valid": false}
+        ]
+    },
+    {
+        "description": "64-bit integers are strings or numbers",
+        "def": "int64",
+        "tests": [
+            {"description": "string", "data": "1", "valid": true},
+            {"description": "number", "data": 1, "valid": true},
+            {"description": "array", "data": ["1"], "valid": false},
+            {"description": "true", "data": true, "valid": false},
+            {"description": "null", "data": null, "valid": false}
+        ]
+    },
+    {
+        "description": "unsigned 64-bit integers are strings or numbers",
+        "def": "uint64",
+        "tests": [
+            {"description": "string", "data": "1", "valid": true},
+            {"description": "array", "data": ["1"], "valid": false},
+            {"description": "null", "data": null, "valid": false}
+        ]
+    },
+    {
+        "description": "multidimensional array parts",
+        "def": "multidimarray",
+        "tests": [
+            {"description": "typed envelope", "data": {"dims": [1], "array": {"$type": "a.B[]", "$value": [{}]}}, "valid": true},
+            {"description": "dims as an object", "data": {"dims": {"0": 1}, "array": []}, "valid": false},
+            {"description": "dims as a number", "data": {"dims": 1, "array": [1]}, "valid": false},
+            {"description": "envelope with an invalid type", "data": {"dims": [1], "array": {"$type": "double [] []", "$value": [1]}}, "valid": false},
+            {"description": "envelope with a type that is not a type string", "data": {"dims": [1], "array": {"$type": "1[]", "$value": [1]}}, "valid": false}
+        ]
+    },
+    {
+        "description": "NodeID is a string",
+        "def": "nodeId",
+        "tests": [
+            {"description": "string", "data": "{6f1a3c2e-0b4d-4e8f-9a7c-1d2e3f4a5b6c}", "valid": true},
+            {"description": "number", "data": 5, "valid": false},
+            {"description": "null", "data": null, "valid": false}
+        ]
+    },
+    {
+        "description": "flags",
+        "def": "flags",
+        "tests": [
+            {"description": "0", "data": 0, "valid": true},
+            {"description": "255", "data": 255, "valid": true},
+            {"description": "-1", "data": -1, "valid": false},
+            {"description": "256", "data": 256, "valid": false},
+            {"description": "1.5", "data": 1.5, "valid": false},
+            {"description": "a string", "data": "1", "valid": false},
+            {"description": "null", "data": null, "valid": false}
+        ]
+    },
+    {
+        "description": "extended",
+        "def": "extended",
+        "tests": [
+            {"description": "base64", "data": "AAAA", "valid": true},
+            {"description": "empty", "data": "", "valid": true},
+            {"description": "not base64", "data": "A A", "valid": false},
+            {"description": "number", "data": 1, "valid": false}
+        ]
+    },
+    {
+        "description": "every keyword is rejected as a field name",
+        "def": "pod",
+        "tests": [
+            {"description": "a name that starts with a keyword", "data": {"endpoint": 1, "int8s": 2, "Object": 3}, "valid": true},
+            {"description": "object", "data": {"object": 1}, "valid": false},
+            {"description": "end", "data": {"end": 1}, "valid": false},
+            {"description": "option", "data": {"option": 1}, "valid": false},
+            {"description": "service", "data": {"service": 1}, "valid": false},
+            {"description": "struct", "data": {"struct": 1}, "valid": false},
+            {"description": "import", "data": {"import": 1}, "valid": false},
+            {"description": "implements", "data": {"implements": 1}, "valid": false},
+            {"description": "field", "data": {"field": 1}, "valid": false},
+            {"description": "property", "data": {"property": 1}, "valid": false},
+            {"description": "function", "data": {"function": 1}, "valid": false},
+            {"description": "event", "data": {"event": 1}, "valid": false},
+            {"description": "objref", "data": {"objref": 1}, "valid": false},
+            {"description": "pipe", "data": {"pipe": 1}, "valid": false},
+            {"description": "callback", "data": {"callback": 1}, "valid": false},
+            {"description": "wire", "data": {"wire": 1}, "valid": false},
+            {"description": "memory", "data": {"memory": 1}, "valid": false},
+            {"description": "void", "data": {"void": 1}, "valid": false},
+            {"description": "int8", "data": {"int8": 1}, "valid": false},
+            {"description": "uint8", "data": {"uint8": 1}, "valid": false},
+            {"description": "int16", "data": {"int16": 1}, "valid": false},
+            {"description": "uint16", "data": {"uint16": 1}, "valid": false},
+            {"description": "int32", "data": {"int32": 1}, "valid": false},
+            {"description": "uint32", "data": {"uint32": 1}, "valid": false},
+            {"description": "int64", "data": {"int64": 1}, "valid": false},
+            {"description": "uint64", "data": {"uint64": 1}, "valid": false},
+            {"description": "single", "data": {"single": 1}, "valid": false},
+            {"description": "double", "data": {"double": 1}, "valid": false},
+            {"description": "string", "data": {"string": 1}, "valid": false},
+            {"description": "varvalue", "data": {"varvalue": 1}, "valid": false},
+            {"description": "varobject", "data": {"varobject": 1}, "valid": false},
+            {"description": "exception", "data": {"exception": 1}, "valid": false},
+            {"description": "using", "data": {"using": 1}, "valid": false},
+            {"description": "constant", "data": {"constant": 1}, "valid": false},
+            {"description": "enum", "data": {"enum": 1}, "valid": false},
+            {"description": "pod", "data": {"pod": 1}, "valid": false},
+            {"description": "namedarray", "data": {"namedarray": 1}, "valid": false},
+            {"description": "cdouble", "data": {"cdouble": 1}, "valid": false},
+            {"description": "csingle", "data": {"csingle": 1}, "valid": false},
+            {"description": "bool", "data": {"bool": 1}, "valid": false},
+            {"description": "stdver", "data": {"stdver": 1}, "valid": false}
         ]
     }
 ]
