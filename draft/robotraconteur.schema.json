@@ -422,7 +422,7 @@
             "$ref": "#/$defs/b64value"
         },
         "flags": {
-            "description": "The flags byte, as sent on the wire. Optional. Without it, a reader serializing the message sets the flags from the properties present. With it, the flag of every property present must be set. A flag may be set without its property, and the field then has its default value, empty or zero. Stating the flags lets a captured message be stored exactly. Bits without a field, such as UNRELIABLE (0x08) in the message flags, can only be given here.",
+            "description": "The flags byte, as sent on the wire. Optional. Without it, a reader uses the flags derived from the properties present together with the version 2 flags, as described in json_messages.md, so that a message from a library that supports only version 2 can be read. With it, the flag of every property present must be set. A flag may be set without its property, and the field then has its default value, empty or zero. Stating the flags lets a captured message be stored exactly. Bits without a field, such as UNRELIABLE (0x08) in the message flags, can only be given here.",
             "type": "integer",
             "minimum": 0,
             "maximum": 255

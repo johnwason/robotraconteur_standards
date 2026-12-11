@@ -111,19 +111,21 @@ Message elements are limited by the nesting limit of the [JSON Encoding Standard
 
 ## Flags
 
-The flags are those of the [Message Version 4 Serialization Format](message_v4.md), which defines their bits and the field that each one controls. Each property in the tables above is present when its flag is set. A writer that stores a message exactly writes every property whose flag is set, even when its value is empty, and writes no others. The flags can then be derived from the properties present, and are written only when they differ from the derived flags:
+The flags are those of the [Message Version 4 Serialization Format](message_v4.md), which defines their bits and the field that each one controls. Each property in the tables above is present when its flag is set. A writer that stores a message exactly writes every property whose flag is set, even when its value is empty, and writes no others.
 
-* Element flags can always be derived.
-* Entry flags can always be derived.
-* Header flags can be derived, except UNRELIABLE (0x08), which has no property, and MULTIPLE_ENTRIES (0x40), which is derived as set when the number of entries is not one.
+The version 2 format has no flags, and libraries that support only version 2 write no flags. Version 2 messages are still given the version 2 flags, and Robot Raconteur Core writes a version 2 message only when it has them:
 
-A reader serializing a message uses `MessageFlags`, `EntryFlags`, or `ElementFlags` if present, and otherwise the derived flags.
+* Header: ROUTING_INFO, ENDPOINT_INFO, META_INFO, and MULTIPLE_ENTRIES.
+* Entry: SERVICE_PATH_STR, MEMBER_NAME_STR, REQUEST_ID, ERROR, and META_INFO.
+* Element: ELEMENT_NAME_STR, ELEMENT_TYPE_NAME_STR, and META_INFO, with ELEMENT_NUMBER in place of ELEMENT_NAME_STR for numbered elements.
+
+A reader uses `MessageFlags`, `EntryFlags`, or `ElementFlags` if present. Otherwise it uses the flags derived from the properties present together with the version 2 flags, leaving out a `_STR` flag where only the matching `_CODE` property is present, such as ELEMENT_NAME_STR for an element with `ElementNameCode` and no `ElementName`. The derived flags are the flag of each property present, and for the header also MULTIPLE_ENTRIES when the number of entries is not one. A message read without flags can then be serialized as either version: version 2 serialization writes the default value for each version 2 field whose property is absent, and version 4 serialization recomputes the flags that depend on content, such as META_INFO and MULTIPLE_ENTRIES.
+
+Writers state the flags only when they differ from the flags a reader would use for the properties written. Messages built by Robot Raconteur Core, which start with the version 2 flags, are then written without flags, and so are the messages of libraries that support only version 2. Flags that a reader cannot derive are always stated, such as UNRELIABLE (0x08) in the header, which has no property, and the flags of a version 4 message that leaves out a version 2 field.
 
 When the flags are stated, the flag of every property present must be set, and readers must reject the message otherwise. MULTIPLE_ENTRIES is not checked against the number of entries. A flag may be set without its property: the field then has its default value, an empty string, zero, or an all-zero NodeID. Stated `ElementFlags` must not have ELEMENT_NUMBER together with ELEMENT_NAME_STR or ELEMENT_NAME_CODE.
 
-Writers may instead leave out empty strings, and an `Error` of 0, for readability. The message then has the same content, but its derived flags, and so its version 4 serialization, differ from those of the message it was written from.
-
-The version 2 format has no flags: it always sends the fields it has. A reader serializing a message to version 2 ignores the flags, and writes the default value for each version 2 field whose property is absent.
+Writers may instead leave out empty strings, and an `Error` of 0, for readability. The message then has the same content, but the flags a reader uses for it, and so its version 4 serialization, may differ from those of the message it was written from.
 
 ## Readers
 
