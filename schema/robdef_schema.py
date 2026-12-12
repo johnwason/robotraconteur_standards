@@ -221,6 +221,24 @@ def _pattern(name):
     return name.replace(".", r"\.")
 
 
+# Every schema object that uses a keyword for one JSON type, such as "properties",
+# "items" or "pattern", also states that type, so that validators with a strict
+# mode, such as Ajv, accept the schema. Lists and maps may be null, so their
+# items are checked in an "anyOf" with null.
+
+
+def _string_pattern(regex):
+    return {"type": "string", "pattern": regex}
+
+
+def _list_of(item):
+    return {"anyOf": [{"type": "null"}, {"type": "array", "items": item}]}
+
+
+def _map_of(item):
+    return {"anyOf": [{"type": "null"}, {"type": "object", "additionalProperties": item}]}
+
+
 class Generator:
     def __init__(self, types, unknown_types="accept"):
         if unknown_types not in ("accept", "reject"):
@@ -246,14 +264,14 @@ class Generator:
         type_test = {"const": t.text()}
         if t.array == "array" and not t.container:
             # The "$type" of an array may state any length: the value is checked against the declared type
-            type_test = {"pattern": "^" + _pattern(t.base) + _ARRAY_SUFFIX + "$"}
+            type_test = _string_pattern("^" + _pattern(t.base) + _ARRAY_SUFFIX + "$")
         return self._either(plain, type_test, b64)
 
     @staticmethod
     def _either(plain, type_test, b64):
         if isinstance(type_test, str):
             type_test = {"const": type_test}
-        envelope = dict(_base("envelope" if b64 else "valueEnvelope"))
+        envelope = dict(_base("envelope" if b64 else "valueEnvelope"), type="object")
         envelope["properties"] = {"$type": type_test, "$value": plain}
         return {"anyOf": [plain, envelope]}
 
@@ -269,9 +287,9 @@ class Generator:
         if t.container:
             item = self.value(Type(t.text(container=False), self.types))
             if t.container == "list":
-                return dict(_base("list"), items=item)
+                return dict(_base("list"), **_list_of(item))
             name = "mapInt32" if t.container == "int32" else "mapString"
-            return dict(_base(name), additionalProperties=item)
+            return dict(_base(name), **_map_of(item))
         element = self._element(t)
         if t.array is None:
             return element
@@ -280,7 +298,7 @@ class Generator:
         inner = {"type": "array", "items": element}
         # The array may be in an envelope, with base64 for numbers and namedarrays
         array = self._either(inner, t.element_array(), t.kind != "pod")
-        schema = dict(_base("multidimarray"))
+        schema = dict(_base("multidimarray"), type="object")
         schema["properties"] = {"array": array}
         if t.dims is None:
             return schema
@@ -297,7 +315,7 @@ class Generator:
 
     @staticmethod
     def _array(element, t):
-        schema = dict(_base("array"), items=element)
+        schema = dict(_base("array"), type="array", items=element)
         if t.length is not None:
             if t.fixed:
                 schema["minItems"] = t.length
@@ -320,6 +338,7 @@ class Generator:
             self.defs[qualified] = _base("enumValue")
             return
         schema = self.defs[qualified] = dict(_base("structure" if kind == "struct" else kind))
+        schema["type"] = ["object", "null"] if kind == "struct" else "object"
         context = None if kind == "struct" else kind
         schema["properties"] = {name: self.value(ft, service, context) for ft, name in items}
         schema["required"] = [name for _, name in items]
@@ -329,23 +348,23 @@ class Generator:
         ref = {"$ref": "#/$defs/varvalue"}
         if "varvalue" in self.defs:
             return ref
-        schema = self.defs["varvalue"] = dict(_base("varvalue"))
+        schema = self.defs["varvalue"] = dict(_base("varvalue"), type=["object", "null"])
         rules = schema["allOf"] = []
 
         def rule(type_test, then):
             rules.append({"if": {"required": ["$type"], "properties": {"$type": type_test}}, "then": then})
 
-        rule({"const": "varvalue{list}"}, {"properties": {"$value": {"items": ref}}})
-        rule({"const": "varvalue{int32}"}, {"properties": {"$value": {"additionalProperties": ref}}})
-        rule({"const": "varvalue{string}"}, {"properties": {"$value": {"additionalProperties": ref}}})
+        rule({"const": "varvalue{list}"}, {"properties": {"$value": _list_of(ref)}})
+        rule({"const": "varvalue{int32}"}, {"properties": {"$value": _map_of(ref)}})
+        rule({"const": "varvalue{string}"}, {"properties": {"$value": _map_of(ref)}})
         for service in self.services:
             names = self.types.names([service])
             if self.unknown_types == "reject":
                 # A type of this service definition must be one that it defines
                 known = "|".join(_pattern(n) for n in names)
                 rule(
-                    {"pattern": "^" + _pattern(service) + r"\.[a-zA-Z0-9_]+(?:\[|\{|$)"},
-                    {"properties": {"$type": {"pattern": "^(?:" + known + r")(?:\[|\{|$)"} if names else False}},
+                    _string_pattern("^" + _pattern(service) + r"\.[a-zA-Z0-9_]+(?:\[|\{|$)"),
+                    {"properties": {"$type": _string_pattern("^(?:" + known + r")(?:\[|\{|$)") if names else False}},
                 )
             # Otherwise a type that the service definition does not define, such as one that a
             # newer version of it adds, has no rule here, and is accepted without being checked
@@ -362,27 +381,27 @@ class Generator:
         forms = [("", element, kind == "namedarray")]
         if kind in ("pod", "namedarray"):
             array = {"type": "array", "items": element}
-            multidim = dict(_base("multidimarray"))
+            multidim = dict(_base("multidimarray"), type="object")
             multidim["properties"] = {"array": self._either(array, name + "[]", kind != "pod")}
             forms.append((_ARRAY_SUFFIX, array, kind == "namedarray"))
             forms.append((_MULTIDIM_SUFFIX, multidim, False))
         else:
             # Structures and enums cannot be arrays
-            rule({"pattern": "^" + _pattern(name) + r"\["}, {"properties": {"$type": False}})
+            rule(_string_pattern("^" + _pattern(name) + r"\["), {"properties": {"$type": False}})
         for suffix, plain, b64 in forms:
             type_pattern = "^" + _pattern(name) + suffix
             then = {"properties": {"$value": plain}}
             if not b64:
                 then["required"] = ["$value"]
-            rule({"pattern": type_pattern + "$"}, then)
+            rule(_string_pattern(type_pattern + "$"), then)
             # The items of a list or map may be envelopes
-            envelope = dict(_base("envelope" if b64 else "valueEnvelope"))
-            envelope["properties"] = {"$type": {"pattern": type_pattern + "$"}, "$value": plain}
+            envelope = dict(_base("envelope" if b64 else "valueEnvelope"), type="object")
+            envelope["properties"] = {"$type": _string_pattern(type_pattern + "$"), "$value": plain}
             item = {"anyOf": [plain, envelope]}
-            rule({"pattern": type_pattern + r"\{list\}$"}, {"properties": {"$value": {"items": item}}})
+            rule(_string_pattern(type_pattern + r"\{list\}$"), {"properties": {"$value": _list_of(item)}})
             rule(
-                {"pattern": type_pattern + r"\{(?:int32|string)\}$"},
-                {"properties": {"$value": {"additionalProperties": item}}},
+                _string_pattern(type_pattern + r"\{(?:int32|string)\}$"),
+                {"properties": {"$value": _map_of(item)}},
             )
 
     # The schema of a document
@@ -400,6 +419,7 @@ class Generator:
             "title": t.text(),
             "description": "Robot Raconteur JSON documents of type " + t.text() + ".",
             "$ref": BASE_URI,
+            "type": "object",
         }
         if not self._has_base64(t):
             schema["required"] = ["$value"]

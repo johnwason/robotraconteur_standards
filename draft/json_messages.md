@@ -107,7 +107,7 @@ An element has a name, as `ElementName` or `ElementNameCode`, or an `ElementNumb
 }
 ```
 
-Message elements are limited by the nesting limit of the [JSON Encoding Standard](json_encoding.md#limits): JSON objects and arrays nested at most 512 deep. Each element level takes two JSON levels, the element object and its `Data` array, so a message that nests elements more than about 250 deep cannot be written as JSON, though Robot Raconteur allows 512. Writers must report an error for such a message.
+Message elements are limited by the nesting limit of the [JSON Encoding Standard](json_encoding.md#limits): JSON objects and arrays nested at most 512 deep. Each element level takes two JSON levels, the element object and its `Data` array, so a message that nests elements more than about 250 deep cannot be written as JSON, though Robot Raconteur allows 512. Writers must report an error for such a message. Validating a message against the schema fails at a much smaller depth with some validators, as described under [JSON Schema](json_encoding.md#json-schema).
 
 ## Flags
 

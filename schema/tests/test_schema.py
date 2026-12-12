@@ -19,6 +19,11 @@ draft/json_encoding.md. Its cases are changes to the document
 reading.json: "path" gives the place, as a list of property names and array
 indexes, and "value" the new value, or "remove" is true.
 
+draft/robotraconteur.schema.json is generated from the template
+schema/base/robotraconteur.schema.json.j2 by schema/gen_base_schema.py, and
+must compile in the strict mode of Ajv: run "npm install --prefix schema" to
+include that check.
+
 The cases check what the schema accepts. A reader checks more than the schema
 can: see "Readers and Writers" in draft/json_encoding.md.
 
@@ -33,6 +38,8 @@ import copy
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -80,6 +87,59 @@ def test_schema_is_valid():
 
 def test_schema_id():
     assert SCHEMA["$id"] == SCHEMA_URI
+
+
+def test_schema_matches_template():
+    """The schema is generated from schema/base/robotraconteur.schema.json.j2."""
+    import gen_base_schema
+
+    assert gen_base_schema.render() == SCHEMA_PATH.read_text(encoding="utf-8"), (
+        "draft/robotraconteur.schema.json is out of date: run python schema/gen_base_schema.py"
+    )
+
+
+# The depth that "JSON Schema" in draft/json_encoding.md says the tests check:
+# validators recurse several times for each level of a document, so a document
+# within the nesting limit of 512 can exhaust their stack
+VALIDATED_DEPTH = 32
+
+
+def _nested_varvalues(depth, leaf):
+    doc = {"$type": "double", "$value": leaf}
+    for _ in range(depth):
+        doc = {"$type": "varvalue{list}", "$value": [doc]}
+    return doc
+
+
+def _nested_elements(depth, leaf):
+    element = {"ElementType": 1, "ElementName": "x", "Data": [leaf]}
+    for _ in range(depth):
+        element = {"ElementType": 102, "ElementName": "x", "Data": [element]}
+    return {"$type": "$messageelement", "$value": element}
+
+
+@pytest.mark.parametrize("nest", [_nested_varvalues, _nested_elements], ids=["varvalue", "element"])
+def test_validates_nested_documents(nest):
+    """The schema can validate documents nested VALIDATED_DEPTH deep, and still checks the innermost value."""
+    validator = Draft202012Validator(SCHEMA)
+    assert validator.is_valid(nest(VALIDATED_DEPTH, 1.5))
+    assert not validator.is_valid(nest(VALIDATED_DEPTH, "x"))
+
+
+def test_ajv_strict():
+    """Ajv compiles the schema in strict mode and agrees with the cases.
+
+    Needs Node.js and "npm install --prefix schema"; skipped without them.
+    """
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node not found")
+    result = subprocess.run(
+        [node, str(HERE.parent / "ajv_strict_check.js")], capture_output=True, text=True, check=False
+    )
+    if result.returncode == 2:
+        pytest.skip("ajv not installed: npm install --prefix schema")
+    assert result.returncode == 0, result.stderr + result.stdout
 
 
 @pytest.mark.parametrize("def_name,data,valid", CASES)
