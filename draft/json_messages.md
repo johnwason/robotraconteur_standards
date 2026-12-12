@@ -72,6 +72,8 @@ A NodeID is a UUID string. Writers use the braced form, such as `{6f1a3c2e-0b4d-
 | `Extended` | base64 | EXTENDED |
 | `Elements` | array of message elements | Always present |
 
+An entry must have a service path, as `ServicePath` or `ServicePathCode`, and a member name, as `MemberName` or `MemberNameCode`: at least one property of each pair. Either may be an empty string.
+
 ## Message Element
 
 | Property | Type | Flag |
@@ -125,13 +127,14 @@ Writers state the flags only when they differ from the flags a reader would use 
 
 When the flags are stated, the flag of every property present must be set, and readers must reject the message otherwise. MULTIPLE_ENTRIES is not checked against the number of entries. A flag may be set without its property: the field then has its default value, an empty string, zero, or an all-zero NodeID. Stated `ElementFlags` must not have ELEMENT_NUMBER together with ELEMENT_NAME_STR or ELEMENT_NAME_CODE.
 
-Writers may instead leave out empty strings, and an `Error` of 0, for readability, apart from the `ElementName` of an element that has no `ElementNameCode` or `ElementNumber`. The message then has the same content, but the flags a reader uses for it, and so its version 4 serialization, may differ from those of the message it was written from.
+Writers may instead leave out empty strings, and an `Error` of 0, for readability, apart from the `ServicePath` of an entry that has no `ServicePathCode`, the `MemberName` of an entry that has no `MemberNameCode`, and the `ElementName` of an element that has no `ElementNameCode` or `ElementNumber`. The message then has the same content, but the flags a reader uses for it, and so its version 4 serialization, may differ from those of the message it was written from.
 
 ## Readers
 
 In addition to the checks of the [JSON Encoding Standard](json_encoding.md#readers-and-writers), readers of this profile must check that:
 
 * `ElementType` is a code that is sent in messages.
+* An entry has `ServicePath` or `ServicePathCode`, and `MemberName` or `MemberNameCode`.
 * An element has at least one of `ElementName`, `ElementNameCode`, and `ElementNumber`.
 * An element does not have `ElementNumber` together with `ElementName` or `ElementNameCode`, as properties or as stated `ElementFlags`.
 * Stated `MessageFlags`, `EntryFlags`, and `ElementFlags` include the flag of every property present. JSON Schema cannot check this.
