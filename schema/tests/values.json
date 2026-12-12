@@ -523,5 +523,26 @@
             {"description": "bool", "data": {"bool": 1}, "valid": false},
             {"description": "stdver", "data": {"stdver": 1}, "valid": false}
         ]
+    },
+    {
+        "description": "reserved names are rejected as field names",
+        "def": "pod",
+        "tests": [
+            {"description": "names that start like a reserved name", "data": {"r": 1, "robot": 2, "rate": 3, "getx": 4, "settings": 5, "async": 6, "me": 7, "This": 8, "selfie": 9}, "valid": true},
+            {"description": "rr", "data": {"rr": 1}, "valid": false},
+            {"description": "rr prefix", "data": {"rrvalue": 1}, "valid": false},
+            {"description": "RR prefix", "data": {"RRvalue": 1}, "valid": false},
+            {"description": "rR prefix", "data": {"rRvalue": 1}, "valid": false},
+            {"description": "robotraconteur prefix", "data": {"robotraconteur_x": 1}, "valid": false},
+            {"description": "RobotRaconteur prefix", "data": {"RobotRaconteurX": 1}, "valid": false},
+            {"description": "get_ prefix", "data": {"get_x": 1}, "valid": false},
+            {"description": "GET_ prefix", "data": {"GET_x": 1}, "valid": false},
+            {"description": "set_ prefix", "data": {"set_x": 1}, "valid": false},
+            {"description": "async_ prefix", "data": {"async_x": 1}, "valid": false},
+            {"description": "Async_ prefix", "data": {"Async_x": 1}, "valid": false},
+            {"description": "this", "data": {"this": 1}, "valid": false},
+            {"description": "self", "data": {"self": 1}, "valid": false},
+            {"description": "Me", "data": {"Me": 1}, "valid": false}
+        ]
     }
 ]

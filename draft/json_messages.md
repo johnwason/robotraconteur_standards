@@ -18,7 +18,7 @@ The [Robot Raconteur JSON Encoding Standard](json_encoding.md) specifies how Rob
 
 A message, message entry, or message element is held in an envelope whose `$type` is `$message`, `$messageentry`, or `$messageelement`, with the object in `$value`. These are allowed at the document root, and wherever an application documents that it stores them, in documents that otherwise follow the [JSON Encoding Standard](json_encoding.md). They are not allowed in a `varvalue`, and `$b64value` is not allowed for them.
 
-The form gives the logical content of messages, as described in the [Framework Architecture Standard](framework_architecture.md), [Message Version 2 Serialization Format](message_v2.md), and [Message Version 4 Serialization Format](message_v4.md). Sizes, counts, and the format version are not included, since serialization computes them, so messages of both versions are written in the same form. Property names are the field names of those standards. Strings are JSON strings, which must be valid Unicode, so a captured message with a name, metadata, or string `Data` that is not valid UTF-8 cannot be written, and writers must report an error for it.
+The form gives the logical content of messages, as described in the [Framework Architecture Standard](framework_architecture.md), [Message Version 2 Serialization Format](message_v2.md), and [Message Version 4 Serialization Format](message_v4.md). Sizes, counts, and the format version are not included, since serialization computes them, so messages of both versions are written in the same form. Property names are the field names of those standards. Strings are JSON strings, which must be valid Unicode, so a captured message with a name, metadata, or string `Data` that is not valid UTF-8 cannot be written, and writers must report an error for it. Names, type names, and service paths should be kept to 128 or 256 bytes in UTF-8, depending on the context. There is no fixed limit, since some uses need longer strings, so readers must not reject a string for its length, apart from any limit they set on the size of a document.
 
 The objects of a message, which are the message, its header, entries, elements, and string table entries, have only the properties given below. Readers must reject any other property, including metadata, which is only allowed in envelopes. A property can therefore only be added to these objects in a new major version of the encoding.
 
@@ -87,7 +87,7 @@ A NodeID is a UUID string. Writers use the braced form, such as `{6f1a3c2e-0b4d-
 | `Extended` | base64 | EXTENDED |
 | `Data` | See below | Always present |
 
-An element has a name, as `ElementName` or `ElementNameCode`, or an `ElementNumber`, not both. A string and its code, such as `ElementName` and `ElementNameCode`, or `ServicePath` and `ServicePathCode` in an entry, may both be present: the serialization formats have a flag for each, so a message can carry both, and a captured message that does is stored as it is. The envelope with `$b64value` in `Data` may hold metadata, as any envelope may, but not `$value` or `$type`, since `ElementType` gives the type, and not `$schema` or `$robotraconteur-robdef`, which are only allowed at the document root, and its metadata follows the [rules for metadata names](json_encoding.md#metadata). `ElementType` must be a code that is sent in messages: 0 to 14, 101 to 103, 108 to 111, or 115 to 117. `Data` depends on `ElementType`:
+An element must have a name, as `ElementName` or `ElementNameCode`, or an `ElementNumber`: at least one of these properties, and not both a name and a number. A string and its code, such as `ElementName` and `ElementNameCode`, or `ServicePath` and `ServicePathCode` in an entry, may both be present: the serialization formats have a flag for each, so a message can carry both, and a captured message that does is stored as it is. The envelope with `$b64value` in `Data` may hold metadata, as any envelope may, but not `$value` or `$type`, since `ElementType` gives the type, and not `$schema` or `$robotraconteur-robdef`, which are only allowed at the document root, and its metadata follows the [rules for metadata names](json_encoding.md#metadata). `ElementType` must be a code that is sent in messages: 0 to 14, 101 to 103, 108 to 111, or 115 to 117. `Data` depends on `ElementType`:
 
 | `ElementType` | `Data` |
 | --- | --- |
@@ -125,13 +125,14 @@ Writers state the flags only when they differ from the flags a reader would use 
 
 When the flags are stated, the flag of every property present must be set, and readers must reject the message otherwise. MULTIPLE_ENTRIES is not checked against the number of entries. A flag may be set without its property: the field then has its default value, an empty string, zero, or an all-zero NodeID. Stated `ElementFlags` must not have ELEMENT_NUMBER together with ELEMENT_NAME_STR or ELEMENT_NAME_CODE.
 
-Writers may instead leave out empty strings, and an `Error` of 0, for readability. The message then has the same content, but the flags a reader uses for it, and so its version 4 serialization, may differ from those of the message it was written from.
+Writers may instead leave out empty strings, and an `Error` of 0, for readability, apart from the `ElementName` of an element that has no `ElementNameCode` or `ElementNumber`. The message then has the same content, but the flags a reader uses for it, and so its version 4 serialization, may differ from those of the message it was written from.
 
 ## Readers
 
 In addition to the checks of the [JSON Encoding Standard](json_encoding.md#readers-and-writers), readers of this profile must check that:
 
 * `ElementType` is a code that is sent in messages.
+* An element has at least one of `ElementName`, `ElementNameCode`, and `ElementNumber`.
 * An element does not have `ElementNumber` together with `ElementName` or `ElementNameCode`, as properties or as stated `ElementFlags`.
 * Stated `MessageFlags`, `EntryFlags`, and `ElementFlags` include the flag of every property present. JSON Schema cannot check this.
 * `Data` matches `ElementType`.
