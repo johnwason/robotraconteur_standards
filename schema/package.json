@@ -1,0 +1,11 @@
+{
+    "name": "robotraconteur-json-schema-checks",
+    "private": true,
+    "description": "Checks draft/robotraconteur.schema.json with Ajv in strict mode",
+    "scripts": {
+        "test": "node ajv_strict_check.js"
+    },
+    "devDependencies": {
+        "ajv": "^8.17.1"
+    }
+}

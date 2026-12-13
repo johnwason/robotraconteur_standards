@@ -1,0 +1,42 @@
+name: JSON schema
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: robotraconteur_standards
+
+      - uses: actions/checkout@v4
+        with:
+          repository: robotraconteur/robotraconteur
+          path: robotraconteur
+          sparse-checkout: |
+            test/robdef
+
+      - uses: actions/checkout@v4
+        with:
+          repository: robotraconteur/robotraconteur_standard_robdef
+          path: robotraconteur_standard_robdef
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r robotraconteur_standards/schema/requirements.txt
+
+      - name: Test schema
+        env:
+          ROBOTRACONTEUR_DIR: ${{ github.workspace }}/robotraconteur
+          RR_STANDARD_ROBDEF_DIR: ${{ github.workspace }}/robotraconteur_standard_robdef
+        run: python -m pytest robotraconteur_standards/schema/tests -v

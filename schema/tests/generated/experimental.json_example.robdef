@@ -1,0 +1,38 @@
+service experimental.json_example
+
+stdver 0.10
+
+enum Mode
+    idle = 0,
+    jog,
+    halt
+end
+
+namedarray Point
+    field double x
+    field double y
+end
+
+pod Sample
+    field uint8 channel
+    field single[2] range
+    field double[2,2] gain
+end
+
+struct Reading
+    field double time
+    field int64 count
+    field string label
+    field Mode mode
+    field double[3] position
+    field uint8[] image
+    field double[*] matrix
+    field Point origin
+    field Point[] path
+    field Sample sample
+    field Sample[] samples
+    field string{list} tags
+    field double{string} params
+    field Reading next
+    field varvalue extra
+end
