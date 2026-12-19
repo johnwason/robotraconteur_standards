@@ -1,0 +1,6 @@
+# INVALID: a tab in a string constant must be written as an escape
+service experimental.invalid
+
+stdver 0.10
+
+constant string S "a	b"
