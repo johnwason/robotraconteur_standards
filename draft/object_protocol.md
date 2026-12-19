@@ -970,6 +970,8 @@ Direction: Service to Client
 
 The RPC communication between object references (object proxies) and service objects is accomplished using messages. Each member type has a specific protocol, implemented using *message entries*. While the names and parameter data types varies, the overall protocols are always as specified. Member declaration syntax is specified in [Robot Raconteur Service Definition Standard](service_definition.md)
 
+The tables in the following sections list the modifiers that change a member's protocol. The `actuates` and `influences` modifiers are semantic and do not change any member's protocol.
+
 ### Property
 
 The "property" member type is used to read and write a value stored in a property. This is implemented using two message commands, PropertyGet and PropertySet.

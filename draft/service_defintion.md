@@ -486,13 +486,26 @@ enum_value     ::= NAME (S? '=' S? INT_LITERAL)?
 
 ### Modifiers
 
-*Modifiers* may optionally be applied to *structure* fields, *pod* fields, *namedarray* fields, and *object* members. A list of modifiers is declared between square brackets, separated by commas, on the same line after the declaration of the *field* or *member*. The modifier list must be separated from the declaration by at least one blank. Modifiers may either be a single word, such as `readonly`, or may contain parameters between parentheses, such as `mymodifier(10,34.4,myconstant)`. Parameters must be a constant integer scalar, a constant float scalar, or the name of a constant declared in the same scope. Currently used modifier names include `readonly`, `writeonly`, `unreliable`, `urgent`, `perclient`, `nolock`, and `nolockread`. A field or member may have at most 32 modifiers, and a modifier may have at most 16 parameters (see [Limits](#limits)).
+*Modifiers* may optionally be applied to *structure* fields, *pod* fields, *namedarray* fields, and *object* members. A list of modifiers is declared between square brackets, separated by commas, on the same line after the declaration of the *field* or *member*. The modifier list must be separated from the declaration by at least one blank. Modifiers may either be a single word, such as `readonly`, or may contain parameters between parentheses, such as `mymodifier(10,34.4,myconstant)`. Parameters must be a constant integer scalar, a constant float scalar, or the name of a constant declared in the same scope. Currently used modifier names include `readonly`, `writeonly`, `unreliable`, `urgent`, `perclient`, `nolock`, `nolockread`, `actuates`, and `influences`. A field or member may have at most 32 modifiers, and a modifier may have at most 16 parameters (see [Limits](#limits)).
 
 ```ebnf
 modifiers      ::= '[' S? modifier (S? ',' S? modifier)* S? ']'
 modifier       ::= NAME ('(' S? modifier_param (S? ',' S? modifier_param)* S? ')')?
 modifier_param ::= NUMBER | NAME
 ```
+
+#### Physical Action Modifiers
+
+The `actuates` and `influences` modifiers describe the physical effect of using a member. They are semantic: they do not change the protocol or the behavior of the member. They allow clients, user interfaces, and automated agents to identify members that may cause physical action, for example to ask an operator for confirmation before using them.
+
+* `actuates`: Using the member may cause the device, or equipment the device controls, to physically act. Physical action includes motion, gripping, switching an output, and applying energy. Members that start an operation that later causes physical action, such as a generator function that executes a trajectory or a wire that receives setpoints, are `actuates` members. Members that stop physical action, such as a halt function, are not `actuates` members.
+* `influences`: Using the member changes whether or how the device will physically act, without causing physical action itself. Examples include selecting a command mode, enabling drive power, resetting errors, and changing a speed limit or a payload model. Settings that do not affect physical action are not `influences` members.
+
+These modifiers apply to the write direction of a member: setting a property, writing a wire, pipe, or memory, and calling a function. They may be used with *property*, *function*, *pipe*, *wire*, and *memory* members, and should not be used with members declared `readonly`. A member may have both modifiers.
+
+An object that uses these modifiers on any member is *classified*, and should use them on every member that actuates or influences. A member without these modifiers in a classified object is declared not to cause or influence physical action. If an object does not use these modifiers on any member, its members are unclassified, and the absence of the modifiers does not indicate that they do not cause physical action. How clients treat members of unclassified objects is defined by the client.
+
+These modifiers are not safety functions. They must not be relied upon to provide safety, and are not a replacement for safety-rated stops, interlocks, or risk assessment.
 
 ### Structures
 
@@ -553,7 +566,7 @@ parameter      ::= VALUE_TYPE S NAME
 property       ::= 'property' S VALUE_TYPE S NAME (S modifiers)? NL
 ```
 
-Currently used modifiers for properties are `readonly`, `writeonly`, `perclient`, `urgent`, `nolock`, and `nolockread`.
+Currently used modifiers for properties are `readonly`, `writeonly`, `perclient`, `urgent`, `nolock`, `nolockread`, `actuates`, and `influences`.
 
 #### Functions
 
@@ -566,7 +579,7 @@ function_params ::= (parameter S? ',' S?)* (parameter | generator_parameter)
 generator_parameter ::= GENERATOR_TYPE S NAME
 ```
 
-Currently used modifiers for functions are `urgent` and `nolock`.
+Currently used modifiers for functions are `urgent`, `nolock`, `actuates`, and `influences`.
 
 #### Events
 
@@ -592,7 +605,7 @@ Currently no modifiers are used with objrefs.
 pipe           ::= 'pipe' S VALUE_TYPE S NAME (S modifiers)? NL
 ```
 
-Currently used modifiers for pipes are `readonly`, `writeonly`, `unreliable`, and `nolock`.
+Currently used modifiers for pipes are `readonly`, `writeonly`, `unreliable`, `nolock`, `actuates`, and `influences`.
 
 #### Callback
 
@@ -611,7 +624,7 @@ Currently used modifiers for callbacks are `urgent`.
 wire           ::= 'wire' S VALUE_TYPE S NAME (S modifiers)? NL
 ```
 
-Currently used modifiers for wires are `readonly`, `writeonly`, and `nolock`.
+Currently used modifiers for wires are `readonly`, `writeonly`, `nolock`, `actuates`, and `influences`.
 
 #### Memory
 
@@ -621,7 +634,7 @@ Memory declarations use a subset of standard *type* syntax: `[]` for a single di
 memory         ::= 'memory' S MEMORY_TYPE S NAME (S modifiers)? NL
 ```
 
-Currently used modifiers for memories are `readonly`, `writeonly`, `nolock`, and `nolockread`.
+Currently used modifiers for memories are `readonly`, `writeonly`, `nolock`, `nolockread`, `actuates`, and `influences`.
 
 #### Implements
 
