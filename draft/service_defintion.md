@@ -665,6 +665,7 @@ Service definitions are often received from other nodes, and are parsed and veri
 | ----- | ------- |
 | Modifiers on one field or member | 32 |
 | Parameters of one modifier | 16 |
+| `import` statements in one service definition | 128 |
 | Declarations at service definition scope (`using`, `constant`, `exception`, `enum`, `struct`, `pod`, `namedarray`, and `object` combined) | 256 |
 | Fields, members, constants, or enumeration values in one block (`struct`, `pod`, `namedarray`, `object`, or `enum`) | 512 |
 | Fields, members, and function, event, and callback parameters in one service definition | 2048 |
