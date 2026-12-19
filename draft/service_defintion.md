@@ -432,7 +432,7 @@ This declaration can appear multiple times with unique types. A single type cann
 
 Constants are real numbers, real numeric arrays (single dimensional), or strings that have a fixed value and an assigned name.
 
-Strings allow JSON character escape sequences.
+Strings allow JSON character escape sequences. A string may contain only printable ASCII characters; any other character, including tab, must be written as an escape sequence.
 
 Constant structures can be declared with fields pointing to other constants defined in the current service definition (not imported). Each `struct_field_value` gives the field name, followed by the name of the constant.
 
@@ -448,7 +448,7 @@ int_list       ::= INT_LITERAL (S? ',' S? INT_LITERAL)*
 float_list     ::= FLOAT (S? ',' S? FLOAT)*
 struct_field_list ::= struct_field_value (S? ',' S? struct_field_value)*
 struct_field_value ::= NAME S? ':' S? NAME
-STRING         ::= '"' (ESCAPE | [^"\])* '"'
+STRING         ::= '"' (ESCAPE | [^"\#x9])* '"'
 ESCAPE         ::= '\' (["\/bfnrt] | 'u' [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F] [0-9a-fA-F])
 ```
 
@@ -486,7 +486,7 @@ enum_value     ::= NAME (S? '=' S? INT_LITERAL)?
 
 ### Modifiers
 
-*Modifiers* may optionally be applied to *structure* fields, *pod* fields, *namedarray* fields, and *object* members. A list of modifiers is declared between square brackets, separated by commas, on the same line after the declaration of the *field* or *member*. The modifier list must be separated from the declaration by at least one blank. Modifiers may either be a single word, such as `readonly`, or may contain parameters between parentheses, such as `mymodifier(10,34.4,myconstant)`. Parameters must be a constant integer scalar, a constant float scalar, or the name of a constant declared in the same scope. Currently used modifier names include `readonly`, `writeonly`, `unreliable`, `urgent`, `perclient`, `nolock`, and `nolockread`.
+*Modifiers* may optionally be applied to *structure* fields, *pod* fields, *namedarray* fields, and *object* members. A list of modifiers is declared between square brackets, separated by commas, on the same line after the declaration of the *field* or *member*. The modifier list must be separated from the declaration by at least one blank. Modifiers may either be a single word, such as `readonly`, or may contain parameters between parentheses, such as `mymodifier(10,34.4,myconstant)`. Parameters must be a constant integer scalar, a constant float scalar, or the name of a constant declared in the same scope. Currently used modifier names include `readonly`, `writeonly`, `unreliable`, `urgent`, `perclient`, `nolock`, and `nolockread`. A field or member may have at most 32 modifiers, and a modifier may have at most 16 parameters (see [Limits](#limits)).
 
 ```ebnf
 modifiers      ::= '[' S? modifier (S? ',' S? modifier)* S? ']'
@@ -657,6 +657,21 @@ robdef         ::= service stdver? import* using*
                    (struct | pod | namedarray | object)*
 ```
 
+## Limits
+
+Service definitions are often received from other nodes, and are parsed and verified before they are used. To keep that work bounded, a service definition must not exceed the following limits. They are far larger than any practical service definition needs. A parser or verifier shall reject a service definition that exceeds them.
+
+| Limit | Maximum |
+| ----- | ------- |
+| Modifiers on one field or member | 32 |
+| Parameters of one modifier | 16 |
+| `import` statements in one service definition | 128 |
+| Declarations at service definition scope (`using`, `constant`, `exception`, `enum`, `struct`, `pod`, `namedarray`, and `object` combined) | 256 |
+| Fields, members, constants, or enumeration values in one block (`struct`, `pod`, `namedarray`, `object`, or `enum`) | 512 |
+| Fields, members, and function, event, and callback parameters in one service definition | 2048 |
+| Length of a chain of declarations that each use the next: structures, pods, or named arrays used as field types; constant structures that refer to constant structures; imports; or implemented objects | 64 |
+| Service definitions verified together (a service definition and the service definitions it imports, directly or indirectly) | 1024 |
+
 ## Service Definition Verification
 
 The following rules must be verified after a *Service Definition* has been parsed:
@@ -678,6 +693,7 @@ The following rules must be verified after a *Service Definition* has been parse
 * Constant values must be within the range of their type, and constant structure fields must refer to constants defined in the current service definition
 * All implemented object types exist, and the implementing object exactly implements each member and constant of the implemented object. No implicit inheritance is assumed.
 * All members and fields are valid
+* The limits in [Limits](#limits) are not exceeded
 
 ## Verification
 

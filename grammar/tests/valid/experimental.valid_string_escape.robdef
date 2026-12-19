@@ -1,0 +1,6 @@
+# A tab in a string constant written as an escape
+service experimental.valid_string_escape
+
+stdver 0.10
+
+constant string S "a\tb\"\u0041"
