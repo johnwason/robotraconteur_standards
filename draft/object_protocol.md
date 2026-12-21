@@ -71,22 +71,24 @@ The following *EntryType* codes are defined:
 | StreamOpRet | 2 | Response | Either | Reliable |StreamOp response |
 | StreamCheckCapability | 3 | Request | Either | Reliable | Request the capability level for transport connection feature |
 | StreamCheckCapabilityRet | 4 | Response | Either | Reliable | StreamCheckCapability Response |
-| StringTableOp | 5 | Request | Either | Reliable | Run-time transport connection string table arbitration request |
-| StringTableOpRet | 6 | Response | Either | Reliable | StringTableOp Response |
+| StringTableOp | 5 | *deprecated* | | | Formerly run-time transport connection string table arbitration request. No longer used |
+| StringTableOpRet | 6 | *deprecated* | | | Formerly StringTableOp Response. No longer used |
 | GetServiceDesc | 101 | Request | Client to Service | Reliable | Request service definition file text |
 | GetServiceDescRet | 102 | Response | Service to Client | Reliable | GetServiceDescRet return |
 | ObjectTypeName | 103 | Request | Client to Service | Reliable | Request the type of the object at *ServicePath* |
 | ObjectTypeNameRet | 104 | Response | Service to Client | Reliable | ObjectTypeName response |
 | ServiceClosed | 105 | Packet | Service to Client | Reliable | Notification that service has been closed |
 | ServiceClosedRet | 106 | *reserved* | | |
-| ConnectClient | 107 | Request | Reliable | Client to Service | Create a client connection |
-| ConnectClientRet | 108 | Response | Reliable | Service to Client | ConnectClient response |
-| DisconnectClient | 109 | Request | Reliable | Client to Service | Close a client connection |
-| DisconnectClientRet | 110 | Response | Reliable | Service to Client | DisconnectClient response |
+| ConnectClient | 107 | Request | Client to Service | Reliable | Create a client connection |
+| ConnectClientRet | 108 | Response | Service to Client | Reliable | ConnectClient response |
+| DisconnectClient | 109 | Request | Client to Service | Reliable | Close a client connection |
+| DisconnectClientRet | 110 | Response | Service to Client | Reliable | DisconnectClient response |
 | ConnectionTest | 111 | Request | Either | Reliable | Used by transports for heartbeat |
 | ConnectionTestRet | 112 | Response | Either | Reliable | ConnectionTest response |
-| GetNodeInfo | 113 | Request | Client to Service | Retrieve NodeID and NodeName of server node |
-| GetNodeInfoRet | 114 | Response | Service to Client | GetNodeInfo response |
+| GetNodeInfo | 113 | Request | Client to Service | Reliable | Retrieve NodeID and NodeName of server node |
+| GetNodeInfoRet | 114 | Response | Service to Client | Reliable | GetNodeInfo response |
+| ReconnectClient | 115 | *reserved* | | | Reserved. Not implemented |
+| ReconnectClientRet | 116 | *reserved* | | | Reserved. Not implemented |
 | NodeCheckCapability | 117 | Request | Client to Service | Reliable | Request the capability level for node feature |
 | NodeCheckCapabilityRet | 118 | Response | Service to Client | Reliable | NodeCheckCapability response |
 | GetServiceAttributes | 119 | Request | Client to Service | Reliable | Retrieve the attributes of a service |
@@ -96,7 +98,7 @@ The following *EntryType* codes are defined:
 | EndpointCheckCapability | 501 | Request | Client to Service | Reliable | Request the capability level for endpoint feature |
 | EndpointCheckCapabilityRet | 502 | Response | Service to Client | Reliable | EndpointCheckCapability response |
 | ServiceCheckCapabilityReq | 1101 | Request | Client to Service | Reliable | Request the capability level for service feature |
-| NodeCheckCapabilityRet | 1102 | Response | Service to Client | Reliable | ServiceCheckCapability response |
+| ServiceCheckCapabilityRet | 1102 | Response | Service to Client | Reliable | ServiceCheckCapability response |
 | ClientKeepAliveReq | 1105 | Request | Client to Service | Reliable | Heartbeat packet for client connection to maintain session |
 | ClientKeepAliveRet | 1106 | Response | Service to Client | Reliable | ClientKeepAliveReq response |
 | ClientSessionOpReq | 1107 | Request | Client to Service | Reliable | Client session operation request |
@@ -106,7 +108,7 @@ The following *EntryType* codes are defined:
 | PropertyGetReq | 1111 | Request | Client to Service | Reliable | Get the value of a property member |
 | PropertyGetRes | 1112 | Response | Service to Client | Reliable | PropertyGetReq response |
 | PropertySetReq | 1113 | Request | Client to Service | Reliable | Set the value of a property member |
-| PropertySetRes | 1114 | Response | Service to Client | Reliable | PropertySetSeq response |
+| PropertySetRes | 1114 | Response | Service to Client | Reliable | PropertySetReq response |
 | FunctionCallReq | 1121 | Request | Client to Service | Reliable | Call a function member |
 | FunctionCallRes | 1122 | Response | Service to Client | Reliable | FunctionCallReq response |
 | GeneratorNextReq | 1123 | Request | Client to Service | Reliable | Call *Next* on a function generator |
@@ -114,7 +116,7 @@ The following *EntryType* codes are defined:
 | EventReq | 1131 | Packet | Service to Client | Reliable | Event packet sent from service to client |
 | EventRes | 1132 | *reserved* | | |
 | PipePacket | 1141 | Packet | Either | Reliable or Unreliable | Pipe packet |
-| PipePacketRet | 1142 | *reserved* | | |
+| PipePacketRet | 1142 | Packet | Either | Reliable or Unreliable | PipePacketAck, acknowledges received pipe packets |
 | PipeConnectReq | 1143 | Request | Client to Service | Reliable | Create indexed pipe connection |
 | PipeConnectRet | 1144 | Response | Service to Client | Reliable | PipeConnectRet response |
 | PipeDisconnectReq | 1145 | Request | Client to Service | Reliable | Close indexed pipe connection |
@@ -143,8 +145,12 @@ The following *EntryType* codes are defined:
 | WirePeekOutValueRet | 1184 | Response | Service to Client | Reliable | WirePeekOutValueReq response |
 | WirePokeOutValueReq | 1185 | Request | Client to Service | Reliable | Set the out value of a wire |
 | WirePokeOutValueRet | 1186 | Response | Service to Client | Reliable | WirePokeOutValueReq response |
+| WireTransportOpReq | 11161 | *reserved* | | | Reserved for transport extensions |
+| WireTransportOpRet | 11162 | *reserved* | | | Reserved for transport extensions |
+| WireTransportEvent | 11163 | *reserved* | | | Reserved for transport extensions |
+| WireTransportEventRet | 11164 | *reserved* | | | Reserved for transport extensions |
 
-Even EntryType codes following packet EntryType codes are always reserved.
+Even EntryType codes following packet EntryType codes are always reserved, except PipePacketRet (1142), which carries pipe packet acknowledgements (see [PipePacketAck](#PipePacketAck)).
 
 ### ServicePath
 
@@ -168,11 +174,11 @@ Data and/or parameters are stored as a list of *message elements*. The format of
 
 ## Transport Messages
 
-Transport messages have *ElementType* codes between 1-100. They are strictly for internal use by transports, and never reach the nodes or services.
+Transport messages have *EntryType* codes between 1-100. They are strictly for internal use by transports, and never reach the nodes or services.
 
 ## Special Requests
 
-*Special Requests* are used to initialize, teardown, and manage connections between nodes. They are also used to query information. Special requests are "special" because they do not require an endpoint on the service side; the response is immediately returned to the sender. This behavior is used since the requests operate before an endpoint connection is established. Special requests have *ElementType* codes between 101 and 500.
+*Special Requests* are used to initialize, teardown, and manage connections between nodes. They are also used to query information. Special requests are "special" because they do not require an endpoint on the service side; the response is immediately returned to the sender. This behavior is used since the requests operate before an endpoint connection is established. Special requests have *EntryType* codes between 101 and 500.
 
 Special requests must always be the only entry in a message.
 
@@ -256,6 +262,7 @@ Direction: Service to Client
 * MemberName: *empty*
 * RequestID: Same as request
 * Requested QoS: Reliable
+* Data: Message element list:
   * Element 1:
     * ElementName: "servicedef"
     * ElementType: 11 (string)
@@ -263,7 +270,7 @@ Direction: Service to Client
 
 ### ObjectTypeName
 
-Returns the fully qualified type of the object at a specified service path. The service shall compare the clientversion specified by the client, and compare it to the version of the service definition of the object type. If the service definition requires a newer version, the service shall search, in order, the implemented object types to see if it is of an equal or lesser version compared to the clientversion. The first matching implemented object type shall be returned. If no types are of a compatible version, a ServiceError shall be raised.
+Returns the fully qualified type of the object at a specified service path. The service shall compare the clientversion specified by the client, and compare it to the version of the service definition of the object type. If the service definition requires a newer version, the service shall search, in order, the implemented object types to see if it is of an equal or lesser version compared to the clientversion. The first matching implemented object type shall be returned. If no types are of a compatible version, an ObjectNotFound error shall be returned.
 
 ##### Request:
 
@@ -308,7 +315,7 @@ Notification from services to clients that a service is no longer available. Thi
 Direction: Service to Client
 
 * EntryType: 105
-* ServicePath: Name of service that has been closed
+* ServicePath: *empty*. The service is identified by the client connection that receives the packet
 * MemberName: *empty*
 * RequestID: 0
 * Requested QoS: Reliable
@@ -351,11 +358,15 @@ Closes a client connection. This operation will normally result in the service c
 Direction: Client to Service
 
 * EntryType: 109
-* ServicePath: Name of the service previously connected connected
+* ServicePath: *empty*
 * MemberName: *empty*
 * RequestID: Assigned by client
 * Request QoS: Reliable
-* Data: *empty*
+* Data: Message element list:
+  * Element 1:
+    * ElementName: "servicename"
+    * ElementType: 11 (string)
+    * Data: Name of the service previously connected as utf-8 string. This element is required; if it is missing, the service returns a ServiceNotFound error
 
 ##### Response:
 
@@ -370,7 +381,7 @@ Direction: Service to Client
 
 ### ConnectionTest
 
-Used by transports as a heartbeat to keep connection alive and detect if a connection has failed. If no message or heartbeat is detected after a certain timeout, the connection is closed. Typical heartbeat periods are 5 seconds, with 15 second timeouts. Heartbeats may be initiated by either the client or server, but are typically initiated by the client.
+Used by transports as a heartbeat to keep connection alive and detect if a connection has failed. If no message or heartbeat is detected after a certain timeout, the connection is closed. The default heartbeat period for the TCP transport is 10 seconds, with a 15 second receive timeout. Both the client and the server send heartbeats, and both must respond to them. See [Robot Raconteur Basic Stream Protocol](basic_stream_protocol.md) for the heartbeat timing.
 
 ##### Request:
 
@@ -387,7 +398,7 @@ Direction: Either
 
 Direction: Either
 
-* EntryType: 111
+* EntryType: 112
 * ServicePath: *empty*
 * MemberName: *empty*
 * RequestID: 0
@@ -447,8 +458,8 @@ Direction: Service to Client
 * Data: Message element list
   * Element 1:
     * ElementName: "return"
-    * ElementType: 7 (int32)
-    * Data: The capability level as a scalar int32
+    * ElementType: 8 (uint32)
+    * Data: The capability level as a scalar uint32
 
 ### GetServiceAttributes
 
@@ -498,14 +509,14 @@ Direction: Client to Service
 * RequestID: Assigned by client
 * Request QoS: Reliable
 * Data: Message element list
-  * Element 1-:
+  * Element 1- (optional):
     * ElementName: "clientversion"
     * ElementType: 11 (string)
     * Data: Robot Raconteur standard version as utf-8 string, with three decimal components separated by dots (ie "0.9.2")
-  * Element 2-:
+  * Element 2- (optional):
     * ElementName: "returnservicedefs"
     * ElementType: 11 (string)
-    * Data: "true" to return service definitions, otherwise "false"
+    * Data: "false" or "0" to not return service definitions. Any other value, or a missing element, returns them
   * Element 3- (optional):
     * ElementName: "username"
     * ElementType: 11 (string)
@@ -533,10 +544,14 @@ Direction: Service to Client
     * ElementName: "objectimplements"
     * ElementType: 108 (string{list})
     * Data: List of fully qualified type names implemented by object as utf-8 strings
-  * Element 3- (optional, returned if "requestservicedefs" is "true"):
+  * Element 3- (optional, returned unless "returnservicedefs" is "false" or "0"):
     * ElementName: "servicedefs"
     * ElementType: 108 (string{list})
     * Data: List of service definition full texts as utf-8 string.
+  * Element 4-:
+    * ElementName: "attributes"
+    * ElementType: 103 (varvalue{string})
+    * Data: Service attributes packed as varvalue{string}. Attributes must not use any named types
 
 ## Endpoint Requests
 
@@ -569,8 +584,8 @@ Direction: Service to Client
 * Data: Message element list
   * Element 1:
     * ElementName: "return"
-    * ElementType: 7 (int32)
-    * Data: The capability level as a scalar int32
+    * ElementType: 8 (uint32)
+    * Data: The capability level as a scalar uint32
 
 ## Client Connection Management Requests
 
@@ -603,8 +618,8 @@ Direction: Service to Client
 * Data: Message element list
   * Element 1:
     * ElementName: "return"
-    * ElementType: 7 (int32)
-    * Data: The capability level as a scalar int32
+    * ElementType: 8 (uint32)
+    * Data: The capability level as a scalar uint32
 
 ### ClientKeepAlive
 
@@ -636,9 +651,13 @@ Direction: Service to Client
 
 ClientSessionOp is used to request a session level operation. Currently this operation is used to handle authentication, object locking, and monitor locks.
 
+Authentication and object lock operations require the service to have a user authenticator. If it has none, the service returns an InvalidOperation error. Monitor lock operations do not require a user authenticator, but if the service requires a valid user, the client must be authenticated first. A MemberName that is not one of the operations below returns an error.
+
 #### Authentication
 
 Authentication is implemented using a Security Policy that specifies the permissions for clients in the service. Clients authenticate using usernames and credentials, where credentials is a varvalue{string} type. Typically credentials contains a "password" entry with a string value, but it can also be used to carry other forms of security tokens. The permissions allowed to each client is dependent on the security policy.
+
+If a ConnectClientCombined request carries both a username and credentials for a service that has no user authenticator, the service returns an AuthenticationError.
 
 #### ClientSessionOp(AuthenticateUser)
 
@@ -692,10 +711,10 @@ Direction: Client to Service
 * RequestID: Assigned by client
 * Request QoS: reliable
 * Data: Message element list:
-  * Element 1:
+  * Element 1 (optional):
     * ElementName: "username"
     * ElementType: 11 (string)
-    * Data: Username as utf-8 string
+    * Data: Username as utf-8 string. The service ignores this element and logs out the user authenticated on the client connection
 
 ##### Response:
 
@@ -717,6 +736,8 @@ Direction: Service to Client
 Objects can be locked to prevent other users or other sessions from accessing an object's members. When an object is locked, the specified object and all child objects in the service object tree are locked. Locks can either be "user", meaning that only the current logged in user can access the object, from any active session by that user. A "user session" lock will lock the specified object and all child objects to the current session. This will prevent all other sessions from accessing the object's members, even with the same username. In both cases, anonymous users are blocked by object locks. If an attempt is made to access a locked object without the current user/session, an ObjectLockedError is raised.
 
 There are situations where it is still necessary to allow other users to access members, even when object locked. For this purpose, the *nolock* and *nolockread* modifiers can be applied to object members. The *nolock* modifier allows full access to the member when object locked. The *nolockread* allows read only access to the member when object locked. How these modifiers are applied is specific to each member type.
+
+Object locking must be enabled by the service security policy (`allowobjectlock`). Requesting or releasing an object lock requires an authenticated user with the `objectlock` or `objectlockoverride` privilege. The `objectlockoverride` privilege also allows releasing a lock held by another user or session.
 
 #### ClientSessionOp(RequestObjectLock)
 
@@ -753,7 +774,7 @@ Direction: Service to Client
 
 #### ClientSessionOp(ReleaseObjectLock)
 
-The ClientSessionOp(ReleaseObjectLock) request will release a previously requested lock on the specified *ServicePath* and any child *service objects* by the current username. Typically only the owning username can release the lock, or a username with superuser privileges.
+The ClientSessionOp(ReleaseObjectLock) request will release a previously requested lock on the specified *ServicePath* and any child *service objects* by the current username. It releases both user locks (RequestObjectLock) and session locks (RequestClientObjectLock). Only the owning username can release the lock, and for a session lock only the owning session, unless the user has the `objectlockoverride` privilege. The *ServicePath* must be the path that was locked; a lock inherited from a parent object cannot be released from a child object.
 
 ##### Request:
 
@@ -783,7 +804,7 @@ Direction: Service to Client
 
 #### ClientSessionOp(RequestClientObjectLock)
 
-The ClientSessionOp(RequestClientObjectLock) request is the same as ClientSessionOp(RequestObjectLock), but locks the service object and child service objects to the current session. Requests from any other sessions, even from the same username, will result in ObjectLockedError. The *nolock* and *noreadlock* modifiers are honored by this lock type.
+The ClientSessionOp(RequestClientObjectLock) request is the same as ClientSessionOp(RequestObjectLock), but locks the service object and child service objects to the current session. Requests from any other sessions, even from the same username, will result in ObjectLockedError. The *nolock* and *nolockread* modifiers are honored by this lock type.
 
 The lock will be held as long as the client connection session alive. If the session is closed or times out, the lock is released.
 
@@ -815,47 +836,21 @@ Direction: Service to Client
 
 #### ClientSessionOp(ReleaseClientObjectLock)
 
-The ClientSessionOp(ReleaseClientObjectLock) request is the same as ClientSessionOp(ReleaseObjectLock), but is used for locks created with ClientSessionOp(ReleaseObjectLock). 
-
-##### Request:
-
-Direction: Client to Service
-
-* EntryType: 1107
-* ServicePath: Service path to release object lock
-* MemberName: "ReleaseClientObjectLock"
-* RequestID: Assigned by client
-* Request QoS: reliable
-* Data: *empty*
-
-##### Response:
-
-Direction: Service to Client
-
-* EntryType: 1108
-* ServicePath: Same as request
-* MemberName: "ReleaseClientObjectLock"
-* RequestID: Same as request
-* Request QoS: reliable
-* Data: Message element list:
-  * Element 1:
-    * ElementName: "return"
-    * ElementType: 11 (string)
-    * Data: "OK" as utf-8 string
+There is no separate ClientSessionOp(ReleaseClientObjectLock) operation. Locks created with ClientSessionOp(RequestClientObjectLock) are released with ClientSessionOp(ReleaseObjectLock). Services return an error for "ReleaseClientObjectLock".
 
 ### Monitor Locks
 
-Monitor locks are intended to mimick single thread fence locks to prevent data corruption from concurrent modification. They are intended to be short lived and quickly time out. The monitor lock must be constantly refreshed every few seconds to avoid timeout. Ideally, they should be held just long enough to complete quick data manipulation task, and avoided if possible.
+Monitor locks are intended to mimic single thread fence locks to prevent data corruption from concurrent modification. They are intended to be short lived and quickly time out. The monitor lock must be refreshed to avoid timeout: any request from the owning client to the locked object refreshes it. Ideally, they should be held just long enough to complete quick data manipulation task, and avoided if possible.
 
 #### ClientSessionOp(MonitorEnter)
 
 Monitor are lock guards for a single client thread. They operate on a single object, and are short lived. They should be used when fencing is required to avoid data corruption. While the exact behavior depends on the implementation of the client and service, the lock should only allow the owning client thread to interact with the members.
 
-Instead of raising an error, attempts to access the members are be queued, and processed once the lock is released.
+Requests from other clients to the members of a monitor locked object return an InvalidOperation error ("Object is currently monitor locked"). They are not queued.
 
-Monitor locks will be held until the are released with ClientsessionOp(MonitorExit), the client connection session is closed, or the monitor times out. A typical timeout for a monitor is 15 seconds. The monitor can be renewed using the ClientSessionOp(MonitorContinueEnter) request.
+The object must implement the monitor lock interface, otherwise MonitorEnter returns an error. Monitor locks will be held until they are released with ClientSessionOp(MonitorExit), the client connection session is closed, or the monitor times out. A held monitor lock times out after 30 seconds without a request from the owning client to the object.
 
-Return element will contain "Continue" if the monitor enter attempt should be retried.
+The "timeout" element is the time, in milliseconds, to wait to acquire the lock. The service waits up to 5 seconds for the lock to be acquired before responding. The return element contains "OK" if the lock was acquired, or "Continue" if the client must continue waiting by sending ClientSessionOp(MonitorContinueEnter).
 
 ##### Request:
 
@@ -870,7 +865,7 @@ Direction: Client to Service
   * Element 1:
     * ElementName: "timeout"
     * ElementType: 7 (int32)
-    * Data: Timeout in milliseconds as int32 scalar array
+    * Data: Lock acquisition timeout in milliseconds as int32 scalar array
 
 ##### Response:
 
@@ -889,7 +884,7 @@ Direction: Service to Client
 
 #### ClientSessionOp(MonitorContinueEnter)
 
-Refresh an existing monitor lock created with ClientSessionOp(MonitorEnter) to prevent the lock timing out.
+Continue waiting for a monitor lock requested with ClientSessionOp(MonitorEnter) that returned "Continue". The service waits up to 5 seconds for the lock to be acquired, and returns "OK" if it was acquired or "Continue" if the client must send ClientSessionOp(MonitorContinueEnter) again. This request does not refresh a held lock.
 
 ##### Request:
 
@@ -1104,7 +1099,7 @@ Function calls with a generator take zero or more parameters and returns a gener
 
 The generator function will return an "index" message element instead of "return". This index is used by GeneratorNext to access the correct generator. A generator index is returned if the last parameter is declared as a generator, even if the return type is void.
 
-Generators are owned by the service, and must be destroyed (or will time out).
+Generators are owned by the service, and must be destroyed (or will time out). A generator that is not accessed for 10 minutes is destroyed. After a generator is closed or aborted, it is destroyed after about 30 seconds.
 
 The last parameters in a function declaration in service definition may use the generator container type, ie `param_type param_name{generator}`. If the last parameter of the declaration is of this form, it is not passed as a message element with the FunctionCall request. It is instead used with GeneratorNext.
 
@@ -1117,7 +1112,7 @@ Direction: Client to Service
 * MemberName: Name of function
 * RequestID: Assigned by client
 * Requested QoS: Reliable
-* Data: Message element list 1..i..N_params:
+* Data: Message element list 0..i..N_params:
   * Element i-:
     * ElementName: *user defined*
     * ElementType: *user defined*
@@ -1150,7 +1145,7 @@ Generators use errors in message entries differently than other members. The Sto
 
 When a generator receives a request with error type StopIteration, it destroys the generator and returns scalar zero int32.
 
-When a generator receives a request with error type AbortOperation, it aborts the underlying operation, destroys the generator, and returns a scalar zero int32.
+When a generator receives a request with error type AbortOperation, it aborts the underlying operation, destroys the generator, and returns a scalar zero int32. A request with any error type other than StopIteration is treated as AbortOperation.
 
 The generator may return StopIteration at any time to notify the client that there are no more entries (or the operation is complete). It may return any other valid error (including OperationAborted) to notify the client an error has occurred. The generator is destroyed after Next returns any error type.
 
@@ -1215,7 +1210,7 @@ Because events do not have flow control, they should be used sparingly.
 Direction: Service to Client
 
 * EntryType: 1131
-* ServicePath: Service of object
+* ServicePath: Service path to object
 * MemberName: Name of event
 * RequestID: 0
 * Requested QoS: Reliable
@@ -1230,7 +1225,7 @@ Direction: Service to Client
 
 Object Reference (objref) members return the type of an object at a given service path. This service path is computed based on the name of the object, the name of the objref, and the (optional) index specified.
 
-objref are implemented using the ObjectTypeName special request. See [ObjectTypeName](#ObjectTypeName). Note that because this is a special request, authentication may not be enforced by the implementation.
+objref are implemented using the ObjectTypeName special request. See [ObjectTypeName](#ObjectTypeName). When sent on a client connection, the request is routed to the service through the client endpoint, and the service enforces its authentication requirements (for example, a service that requires a valid user rejects the request from an unauthenticated client).
 
 ### Pipe
 
@@ -1245,7 +1240,7 @@ Pipes are used to transmit packets in order from client to service or service to
 
 #### PipeConnect
 
-Connect a pipe endpoint with the specified index. If the specified index is -1, the service will select a random index.
+Connect a pipe endpoint with the specified index. If the specified index is -1, the service selects the index: one more than the highest index the client has connected on this pipe member, or 1 if it has none. If the client already has an endpoint with the specified index or a higher one, the service may also replace a specified index with one more than the highest. The client must use the index returned in the response.
 
 The "unreliable" message element is used to enable unreliable operation. Both the request and response must contain this message element to enable unreliable operation.
 
@@ -1281,7 +1276,7 @@ Direction: Service to Client
   * Element 1:
     * ElementName: "index"
     * ElementType: 7 (int32)
-    * Data: Same as request, or random scalar int32 if request index == \[-1\]
+    * Data: The index of the connected pipe endpoint as scalar int32. See above for how it is selected
   * Element 2 (optional):
     * ElementName: "unreliable"
     * ElementType: 7 (int32)
@@ -1310,7 +1305,7 @@ Direction: Client to Service
 
 Direction: Service to Client
 
-* EntryType: 1144
+* EntryType: 1146
 * ServicePath: Same as request
 * MemberName: Same as request
 * RequestID: Same as request
@@ -1340,7 +1335,9 @@ Direction: Service to Client
 
 Pipe packets are used to transmit pipe data. The packet includes the index, the packet sequence number, the packet data, and an optional flag requesting a PacketAck notification that the packet has been received. Multiple pipe packets can be stored in a single PipePacket message entry packet.
 
-Packet numbers must begin at 0, and increment by 1 for each packet. Reliable PipeEndpoint must reorder packets if they arrive out of order. Unreliable packets deliver packets as soon as they arrive.
+Packet numbers are uint32. The first packet sent on a pipe endpoint is number 1, and the number increments by 1 for each packet, wrapping from 0xFFFFFFFF to 0. Receivers discard a packet numbered 0 as the first packet. Reliable PipeEndpoint must reorder packets if they arrive out of order; packets more than 1024 ahead of the next expected packet number are discarded. Unreliable packets deliver packets as soon as they arrive.
+
+In Message 4, each packet element is identified by its *ElementNumber*, set to the pipe endpoint index. In Message 2, the element name is the index as a decimal string.
 
 ##### Packet:
 
@@ -1353,20 +1350,20 @@ Direction: Either
 * Requested QoS: Reliable or Unreliable
 * Data: List of 1..i..N packets
   * Element i:
-    * ElementName: Index of pipe as string
+    * ElementNumber: Index of pipe (Message 4), or ElementName: index of pipe as decimal string (Message 2)
     * ElementType: 103 (varvalue{string})
     * Data: Message element list:
       * Element 1:
         * ElementName: "packetnumber"
-        * ElementType: 7 (int32)
-        * Data: Packet sequence number
+        * ElementType: 8 (uint32)
+        * Data: Packet sequence number as uint32 scalar
       * Element 2:
         * ElementName "packet"
         * ElementType: *user defined*
         * Data: *user defined*
       * Element 3 (optional):
         * ElementName: "requestack"
-        * ElementType: 7 (int32)
+        * ElementType: 8 (uint32)
         * Data: \[1\]
 
 #### PipePacketAck
@@ -1377,16 +1374,16 @@ The PipePacketAck is used to notify a sending PipeEndpoint that the packet has b
 
 Direction: Either
 
-* EntryType: 1142
+* EntryType: 1142 (PipePacketRet)
 * ServicePath: Service path to object
 * MemberName: Name of pipe
 * RequestID: 0
 * Requested QoS: Reliable or Unreliable
 * Data: List of 1..i..N packets
   * Element i:
-    * ElementName: Index of pipe as string
-    * ElementType: 7 (int32)
-    * Data: Packet number as int32 scalar
+    * ElementNumber: Index of pipe (Message 4), or ElementName: index of pipe as decimal string (Message 2)
+    * ElementType: 8 (uint32)
+    * Data: Packet number as uint32 scalar
 
 ### Callback
 
@@ -1448,7 +1445,7 @@ WireConnections must be connected before values can be transmitted. Either the c
 | writeonly | Wire value packets may only be transmitted from client to service |
 | nolock |  Connect request will not be prevented by object or session locks |
 
-Wires also implement "peek" and "poke" requests. These requests operate without forming a WireConnection, and allow the client to "peek" the InValue, "peek" the OutValue, and "poke" the OutValue. In this usage, the InValue is the value that would be transmitted from the service to the client, and the OutValue is the value that would be transmitted from the service to the client. Using the "peek" and "poke" operations, the wire can used similar to a property for clients that do not need real-time updates on the value.
+Wires also implement "peek" and "poke" requests. These requests operate without forming a WireConnection, and allow the client to "peek" the InValue, "peek" the OutValue, and "poke" the OutValue. In this usage, the InValue is the value that would be transmitted from the service to the client, and the OutValue is the value that would be transmitted from the client to the service. Using the "peek" and "poke" operations, the wire can used similar to a property for clients that do not need real-time updates on the value.
 
 #### WireConnect
 
@@ -1512,7 +1509,7 @@ Direction: Service to Client
 
 * EntryType: 1167
 * ServicePath: Service path to object
-* MemberName: Name of pipe
+* MemberName: Name of wire
 * RequestID: 0
 * Requested QoS: Reliable
 * Data: *empty*
@@ -1521,9 +1518,9 @@ Direction: Service to Client
 
 Wire packets are used to transmit the current value. The packet contains the new value and a timestamp.
 
-Packet numbers must begin at 0, and increment by 1 for each packet. Reliable PipeEndpoint must reorder packets if they arrive out of order. Unreliable packets deliver packets as soon as they arrive.
+Wire packets do not have packet numbers. The receiver compares the *packettime* of each packet with the *packettime* of the last packet it accepted, and discards a packet that is not newer.
 
-The epoch for *packettime* is Jan 1, 1970, 00:00 UTC. The "nanoseconds" element is always normalized to be positive and less than 1e9.
+The epoch for *packettime* is Jan 1, 1970, 00:00 UTC. The "nanoseconds" element is normalized to have the same sign as the "seconds" element, with an absolute value less than 1e9.
 
 ##### Packet:
 
@@ -1547,7 +1544,7 @@ Direction: Either
       * Element 2:
         * ElementName: "nanoseconds"
         * ElementType: 7 (int32)
-        * Data: Timespec nanaseconds as int32 scalar
+        * Data: Timespec nanoseconds as int32 scalar
   * Element 2-:
     * ElementName: "packet"
     * ElementType: *user defined*
@@ -1590,7 +1587,7 @@ Direction: Service to Client
       * Element 2:
         * ElementName: "nanoseconds"
         * ElementType: 7 (int32)
-        * Data: Timespec nanaseconds as int32 scalar
+        * Data: Timespec nanoseconds as int32 scalar
   * Element 2-:
     * ElementName: "packet"
     * ElementType: *user defined*
@@ -1633,7 +1630,7 @@ Direction: Service to Client
       * Element 2:
         * ElementName: "nanoseconds"
         * ElementType: 7 (int32)
-        * Data: Timespec nanaseconds as int32 scalar
+        * Data: Timespec nanoseconds as int32 scalar
   * Element 2-:
     * ElementName: "packet"
     * ElementType: *user defined*
@@ -1665,7 +1662,7 @@ Direction: Client to Service
       * Element 2:
         * ElementName: "nanoseconds"
         * ElementType: 7 (int32)
-        * Data: Timespec nanaseconds as int32 scalar
+        * Data: Timespec nanoseconds as int32 scalar
   * Element 2-:
     * ElementName: "packet"
     * ElementType: *user defined*
@@ -1693,7 +1690,7 @@ Memories may use the following modifiers:
 | readonly | MemoryWrite results in ReadOnlyMember error |
 | writeonly | MemoryRead results in WriteOnlyMember error |
 | nolock | MemoryRead and MemoryWrite request will not be prevented by object or session locks |
-| nolockread | MemoryRead request will not be prevented by object or session locks. PropertySet will still result in an ObjectLockedError |
+| nolockread | MemoryRead and MemoryGetParam requests will not be prevented by object or session locks. MemoryWrite will still result in an ObjectLockedError |
 
 #### MemoryRead
 
@@ -1790,7 +1787,7 @@ Direction: Service to Client
 
 #### MemoryGetParam(MaxTransferSize)
 
-Return the maximum number of elements that can be read or written in one operation.
+Return the maximum number of bytes that can be read or written in one operation. The client divides it by the element size to get the maximum number of elements per request. The default is 102400 bytes.
 
 ##### Request:
 
@@ -1820,7 +1817,7 @@ Direction: Service to Client
   * Element 1:
     * ElementName: "return"
     * ElementType: 8 (uint32)
-    * Data: The maximum number of elements as a uint32 scalar
+    * Data: The maximum transfer size in bytes as a uint32 scalar
 
 #### MemoryGetParam(Length)
 
@@ -1960,7 +1957,7 @@ The following ErrorType codes are currently defined:
 | DataSerializationError | 13 | RobotRaconteur.DataSerializationError | The supplied message could not be serialized to the transform connection |
 | MessageEntryNotFound | 14 | RobotRaconteur.MessageEntryNotFound | The required message entry was not found |
 | MessageElementNotFound | 15 | RobotRaconteur.MessageElementNotFound | The required message element was not found |
-| UnknownError | 16 | RobotRaconteur.UnknownError | An unknown error has occurred |
+| UnknownError | 16 | *implementation defined* | An unknown error has occurred. The ErrorName is the name of the original error type, which is implementation specific |
 | InvalidOperation | 17 | RobotRaconteur.InvalidOperation | The requested operation was invalid for the current state |
 | InvalidArgument | 18 | RobotRaconteur.InvalidArgument | The supplied argument was invalid for the operation or current state |
 | OperationFailed | 19 | RobotRaconteur.OperationFailed | The requested operation has failed |
@@ -1989,9 +1986,9 @@ The following ErrorType codes are currently defined:
 | StopIteration | 109 | RobotRaconteur.StopIteration | Only valid for generators. Close the generator, or generator is finished |
 | OperationTimeout | 110 | RobotRaconteur.OperationTimeout | An operation did not complete in the expected time |
 | OperationCancelled | 111 | RobotRaconteur.OperationCancelled | An operation was cancelled before starting |
-| AuthenticationError | 150 | Authentication is required, or authentication failed |
-| ObjectLockedError | 151 | The requested object is locked by another user or session |
-| PermissionDenied | 152 | Permission to the requested resource was denied |
+| AuthenticationError | 150 | RobotRaconteur.AuthenticationError | Authentication is required, or authentication failed |
+| ObjectLockedError | 151 | RobotRaconteur.ObjectLockedError | The requested object is locked by another user or session |
+| PermissionDenied | 152 | RobotRaconteur.PermissionDenied | Permission to the requested resource was denied |
 
 ### User Defined Errors
 
@@ -2043,7 +2040,7 @@ When using a generator for a long running operation, if an abort is issued, it s
 
 ### Transferring Large Data
 
-Most transports have a limitation of around 10 MB per message. Any data larger than this will result in an error. To transfer data larger than this 10 MB limit, it needs to be broken down into smaller messages. This can be cleanly accomplished using a function generator, or using pipes which send the data in several packets.
+Most transports have a default limit of 12 MiB per message. Any data larger than this will result in an error. To transfer data larger than this limit, it needs to be broken down into smaller messages. This can be cleanly accomplished using a function generator, or using pipes which send the data in several packets.
 
 ### Broadcasters
 
