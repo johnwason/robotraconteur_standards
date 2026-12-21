@@ -62,7 +62,7 @@ The message header is defined as:
 | "RRAC"               | utf-8  | 4      | Magic at start of message. Must be "RRAC" { 0x52, 0x52, 0x41, 0x43 } |
 | MessageSize          | uint32 | 4      | Total bytes in message including header |
 | MessageVersion       | uint16 | 2      | Version of message serialization format. Always 2 for Message2 |
-| HeaderSize           | uint16 | 2      | Size of the message header in bytes before entries begin |
+| HeaderSize           | uint16 | 2      | Size of the message header in bytes before entries begin, counted from the start of "RRAC" |
 | SenderNodeID         | UUID   | 16     | The NodeID of the sender as a UUID |
 | Receiver NodeID      | UUID   | 16     | The NodeID of the intended receiver as a UUID |
 | SenderEndpoint       | uint32 | 4      | The sender endpoint number |
@@ -75,7 +75,7 @@ The message header is defined as:
 | MetaData             | utf-8  | varies | MetaData encoded as utf-8 string |
 | EntryCount           | uint16 | 2      | The number of message entries following header |
 | MessageID            | uint16 | 2      | *Unused* |
-| MessageResID         | int16  | 2      | *Unused* |
+| MessageResID         | uint16 | 2      | *Unused* |
 
 ## MessageEntry
 
@@ -83,7 +83,7 @@ A message entry contains a request, response, or packet. The standard usage of e
 
 | Field Name           | Type   | Bytes  | Description |
 | ---                  | ---    | ---    | ---         |
-| EntrySize            | uint32 | 4      | The total size of the entry in bytes, including message elements |
+| EntrySize            | uint32 | 4      | The total size of the entry in bytes, including the EntrySize field itself and the message elements |
 | EntryType            | uint16 | 2      | The type of the entry (request, response, or packet type) |
 | *Reserved*           | uint16 | 2      |  |
 | ServicePath_len      | uint16 | 2      | The length of ServicePath in bytes after utf-8 encoding |
@@ -104,11 +104,11 @@ Message Elements contain values. The standard usage of message entries is discus
 
 | Field Name           | Type   | Bytes  | Description |
 | ---                  | ---    | ---    | ---         |
-| ElementSize          | uint32 | 4      | The total size of the entry in bytes, including array data or nested message elements |
+| ElementSize          | uint32 | 4      | The total size of the element in bytes, including the ElementSize field itself and the array data or nested message elements |
 | ElementName_len      | uint16 | 2      | The length of ElementName in bytes after utf-8 encoding |
 | ElementName          | utf-8  | varies | The ElementName encoded as utf-8 string |
-| ElementType          | uint16 | 2      | Data type code for the data |
-| ElementTypeName_len  | uint16 | 2      | The length of ElementTypeName_len in bytes after utf-8 encoding |
+| ElementType          | uint16 | 2      | Data type code for the data. Must be at most 127 |
+| ElementTypeName_len  | uint16 | 2      | The length of ElementTypeName in bytes after utf-8 encoding |
 | ElementTypeName      | utf-8  | varies | The ElementTypeName encoded as utf-8 string |
 | MetaData_len         | uint16 | 2      | The length of MetaData in bytes after utf-8 encoding |
 | MetaData             | utf-8  | varies | MetaData encoded as utf-8 string |

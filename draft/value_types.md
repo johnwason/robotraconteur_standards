@@ -53,14 +53,14 @@ Primitive types are stored in *message elements* using the *Data* field.
 
 Primitive types are always single-dimensional arrays when stored in *message elements*. Scalar numeric types are treated as arrays of length 1.
 
-Strings are *always stored as arrays*. For this reason, the array notation cannot be used in service definitions for strings, since they are already stored as arrays. The array stored in a *message element* for *string* type contains the utf-8 encoded bytes. The length of the array is the number of bytes after encoding the string.  *void* (aka null) is treated as a zero length array.
+Strings are *always stored as arrays*. For this reason, the array notation cannot be used in service definitions for strings, since they are already stored as arrays. The array stored in a *message element* for *string* type contains the utf-8 encoded bytes. The length of the array is the number of bytes after encoding the string.  *void* (aka null) is treated as a zero length array: a message element with ElementType 0 and a DataCount of 0.
 
 Complex numbers are stored in interleaved format with the real component first, followed by the imaginary component.
 
 *Message elements* containing primitive types always have the following format:
 
 * ElementName or ElementNumber: Assigned by the parent *message element* or *message entry*
-* ElementType: 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, or 14 (The numeric *data type code* as specified in the above table.)
+* ElementType: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, or 14 (The numeric *data type code* as specified in the above table.)
 * ElementTypeName: Always empty
 * Data: An array of numbers or bytes containing a utf-8 encoded string. This array must be empty for *void* data type.
 
@@ -82,7 +82,7 @@ Multi-dim arrays use a nested *message element* format to store the dimensions a
     * Data: The dimensions of the multi-dim array as a uint32[]. The "dims" array must have at least one entry.
   * Nested Element 2:
     * ElementName: "array"
-    * ElementType: 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, or 14 (Any numeric primitive)
+    * ElementType: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, or 14 (Any numeric primitive)
     * Data: Flattened numeric array. Length must match the product of all elements of "dims".
 
 ## Structure Types
@@ -118,11 +118,17 @@ Pods may only contain the following data types:
 * Pod multi-dim arrays with fixed dimensions
 * Named array scalars
 * Named arrays with fixed or maximum length
-* Named multi-dim arrays with fixed or maximum length
+* Named multi-dim arrays with fixed dimensions
 
 Recursive use of pod or namedarray types is forbidden. It must be possible to determine the fixed or maximum size of a pod.
 
-Pods are transmitted as arrays, similar to primitive types. Each array entry is stored as a nested element of the pod array message element, using the same format a structure. Unlike structures, pod fields must be in the order specified in the service definition. For each element, the "ElementTypeName" is left blank to save memory. The type name is determined from the parent message element. Array indices are zero-indexed.
+Pods are transmitted as arrays, similar to primitive types. Each array entry is stored as a nested element of the pod array message element, using the same format a structure. Pod fields *should* be in the order specified in the service definition. Readers find fields by name.
+
+Pod fields are encoded as follows:
+
+* Numeric fields (scalars, arrays, and multi-dim arrays) are stored as plain numeric arrays of the field type. Scalars have one element. Multi-dim array fields are flattened to a single-dimensional array in column-major order, without a "dims" element; the dimensions are known from the service definition.
+* Pod fields are always stored as pod arrays (ElementType 110), even if the field is a scalar. The nested elements are numbered 0 to n-1 in order.
+* Named array fields are always stored as named arrays (ElementType 115), even if the field is a scalar, and multi-dim named array fields are flattened in the same way as numeric fields. For each element, the "ElementTypeName" is left blank to save memory. The type name is determined from the parent message element. Array indices are zero-indexed.
 
 * ElementName or ElementNumber: Assigned by the parent *message element* or *message entry*
 * ElementType: 110
@@ -170,7 +176,7 @@ Named arrays are a union type between a structure and a numeric array. They are 
 
 Elements of a named array must all have the same underlying numeric type, since the data is stored as a plain numeric array. An array of named arrays will be a plain numeric array, with a length of N*k, where k is the number of numeric elements in each scalar named array. The numeric arrays are essentially "stacked".
 
-Pods may only contain the following data types:
+Named arrays may only contain the following data types:
 
 * Numeric scalars
 * Numeric arrays with fixed length of the same type
@@ -189,7 +195,7 @@ Named arrays are stored in messages using the following format:
 * Data: Array data
   * Nested Element 1
     * ElementName: "array"
-    * ElementType: 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, or 14 (Any numeric primitive)
+    * ElementType: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, or 14 (Any numeric primitive)
     * Data: Array of named arrays as flattened numeric array. Length must be divisible number of elements in scalar named array.
 
 Multi-dimensional named arrays can also be stored:
@@ -209,7 +215,7 @@ Multi-dimensional named arrays can also be stored:
     * Data: Array data
       * Nested Element 1
         * ElementName: "array"
-        * ElementType: 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, or 14 (Any numeric primitive)
+        * ElementType: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, or 14 (Any numeric primitive)
         * Data: Array of named arrays as flattened numeric array. Length must be divisible number of elements in scalar named array.
 
 ## Container Types

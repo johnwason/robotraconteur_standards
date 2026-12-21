@@ -30,11 +30,13 @@ Strings are always encoded as utf-8
 
 ## uint_x and uint_x2
 
-An expanding unsigned integer is used for lengths to save space. This type can represent up to a 64-bit unsigned integer, although only up to 32-bit unsigned integers are used in most places of the Message 4 format. The `uint_x` type always contains an initial 8-bit unsigned integer. If the value is less than or equal to 252, the length is specified in the single byte. If the value is 253, a 16-bit unsigned integer follows. If the value is 254, a 32-bit unsigned integer follows. If the value is 255, a 64-bit unsigned integer follows. For most fields in the Message 4 format, only a value up to `UINT32_MAX` is used. These values are represented by `uint_x`. Values that can have a value up to `UINT64_MAX` are represented with the `uint_x2` type.
+An expanding unsigned integer is used for lengths to save space. This type can represent up to a 64-bit unsigned integer, although only up to 32-bit unsigned integers are used in most places of the Message 4 format. The `uint_x` type always contains an initial 8-bit unsigned integer. If the value is less than or equal to 252, the length is specified in the single byte. If the value is 253, a 16-bit unsigned integer follows. If the value is 254, a 32-bit unsigned integer follows. If the value is 255, a 64-bit unsigned integer follows. For most fields in the Message 4 format, only a value up to `UINT32_MAX` is used. These values are represented by `uint_x`. Values that can have a value up to `UINT64_MAX` are represented with the `uint_x2` type. The marker 255 is only valid in `uint_x2`; a `uint_x` reader must reject it.
+
+Encoders normally use the shortest encoding, but a wider encoding is valid: for example, a value below 253 may be written with the marker 254 followed by a 32-bit integer. This allows a writer to reserve space for a size field and fill it in after the data has been written. Readers must accept any of these encodings and use the number of bytes actually read.
 
 ## int_x and int_x2
 
-An expanding integer is used for lengths and codes to save space. This type can represent up to a 64-bit integer, although only up to 32-bit integers are used in most places of the Message 4 format. The `int_x` type always contains an initial 8-bit signed integer. If the value is less than or equal to 124, the length is specified in the single signed byte. If the value is 125, a 16-bit signed integer follows. If the value is 126, a 32-bit signed integer follows. If the value is 127, a 64-bit signed integer follows. For most fields in the Message 4 format, only a value between `INT32_MIN` and `INT32_MAX` is used. These values are represented by `int_x`. Values that can have a value between `INT64_MIN` and `INT64_MAX` are represented with the `int_x2` type.
+An expanding integer is used for lengths and codes to save space. This type can represent up to a 64-bit integer, although only up to 32-bit integers are used in most places of the Message 4 format. The `int_x` type always contains an initial 8-bit signed integer. If the value is less than or equal to 124, the length is specified in the single signed byte. If the value is 125, a 16-bit signed integer follows. If the value is 126, a 32-bit signed integer follows. If the value is 127, a 64-bit signed integer follows. For most fields in the Message 4 format, only a value between `INT32_MIN` and `INT32_MAX` is used. These values are represented by `int_x`. Values that can have a value between `INT64_MIN` and `INT64_MAX` are represented with the `int_x2` type. The marker 127 is only valid in `int_x2`; an `int_x` reader must reject it. As for `uint_x`, wider than minimum encodings are valid.
 
 ## MetaData
 
@@ -82,9 +84,11 @@ Page Flags: (or'd together with page and flags on page)
 | 0x00000001  | MESSAGE4_BASIC_ENABLE          | Enable Message Version 4 |
 | 0x00000002  | MESSAGE4_BASIC_CONNECTCOMBINED | Enable use of EntryType ConnectClientCombined (121) with Message Version 4 |
 
+The MESSAGE2_BASIC_PAGE capability (see [Robot Raconteur Basic Stream Protocol](basic_stream_protocol.md)) must still be offered, since Message Version 2 is always required and is used for StreamOp(CreateConnection).
+
 ## String Table Codes
 
-Robot Raconteur uses strings in headers for flexbility. This has the downside of being inefficient with bandwidth due to the repeated use of strings instead of codes. To help improve the efficiency of version 4 messages, commons strings may be replaced with a code. This conversion between string and code is done at the transport connection stream level. Transports replace strings with codes right before serialization, and convert back to strings directly after serialization. The specific codes used for conversion are specific to each transport connection stream.
+Robot Raconteur uses strings in headers for flexbility. This has the downside of being inefficient with bandwidth due to the repeated use of strings instead of codes. To help improve the efficiency of version 4 messages, commons strings may be replaced with a code. This conversion between string and code is done at the transport connection stream level. Transports replace strings with codes right before serialization, and convert back to strings directly after deserialization. The specific codes used for conversion are specific to each transport connection stream.
 
 These codes are defined in "String Tables". These "String Tables" contain a table of strings, and a `uint32` code that represents the string. String tables can be predifined and loaded by communicating nodes, or can be local to the message. Predefined string tables are enabled using capability codes exchanged during the CreateConnection handshake (see below). Currently only the "default" table is available. This default table is defined later in this document.
 
@@ -93,9 +97,12 @@ Local string tables are used to avoid repeating the same string within the same 
 The following bits are used as flags to define the scope of the code:
 
 | Bit | Description |
+| --- | --- |
 | 0x1 | 1 for local message, 0 for transport stream table |
 | 0x2 | Reserved, must be 0 |
 | 0x80000000| Vendor specific |
+
+Message local codes are odd: they are assigned starting at 1 and incrementing by 2 (1, 3, 5, ...). Codes in the transport stream tables, including the default table, are even. Current implementations do not otherwise generate or check the 0x2 and 0x80000000 bits. Strings longer than 128 bytes are never replaced with codes.
 
 The following codes are used to enable Message Version 4 string table features when exchanged during the CreateConnection handshake:
 
@@ -135,13 +142,13 @@ The message header flags are defined as:
 
 | Flag (uint8) | Name | Description |
 | ---          | ---  | ---         |
-| 0x01 | ROUTING_INFO | Include routing information including NodeIDs and NodeNames |
-| 0x02 | ENDPOINT_INFO | Include endpoints information |
+| 0x01 | ROUTING_INFO | Include routing information including NodeIDs and NodeNames. If not set, the receiver uses the remote NodeID of the transport connection as SenderNodeID, its own NodeID as ReceiverNodeID, and empty NodeNames |
+| 0x02 | ENDPOINT_INFO | Include endpoints information. If not set, the receiver uses the remote endpoint of the transport connection as SenderEndpoint and its local endpoint as ReceiverEndpoint |
 | 0x04 | PRIORITY | Include message priority |
 | 0x08 | UNRELIABLE | Mark the message as unreliable, not requiring reliable delivery |
 | 0x10 | META_INFO | Include MetaData and MessageID fields |
 | 0x20 | STRING_TABLE | Include message local string table |
-| 0x40 | MULTIPLE_ENTRIES | Message contains more than one entry. If unset, assume one entry follows |
+| 0x40 | MULTIPLE_ENTRIES | EntryCount field is included. Set when the message contains any number of entries other than one (including zero). If unset, assume one entry follows |
 | 0x80 | EXTENDED | Include Extended field |
 
 
@@ -152,7 +159,7 @@ The message header is defined as:
 | "RRAC"               | utf-8  | 4      |      | Magic at start of message. Must be "RRAC" { 0x52, 0x52, 0x41, 0x43 } |
 | MessageSize          | uint32 | 4      |      | Total bytes in message including header |
 | MessageVersion       | uint16 | 2      |      | Version of message serialization format. Always 4 for Message4 |
-| HeaderLen            | uint_x | 1-5    |      | Size of the message header in bytes before entries begin |
+| HeaderLen            | uint_x | 1-5    |      | Size of the message header in bytes before entries begin, counted from the start of "RRAC" and including the HeaderLen field itself |
 | MessageFlags         | uint8  | 1      |      | Flags for the message header |
 | SenderNodeID         | UUID   | 16     | ROUTING_INFO     | The NodeID of the sender as a UUID |
 | ReceiverNodeID       | UUID   | 16     | ROUTING_INFO     | The NodeID of the intended receiver as a UUID |
@@ -168,8 +175,8 @@ The message header is defined as:
 | MessageID            | uint16 | 2      | META_INFO     | *Unused* |
 | MessageResID         | uint16  | 2     | META_INFO     | *Unused* |
 | StringTableCount     | uint_x | 1-5    | STRING_TABLE | Number of string table entries |
-| StringTableData      | varies | varies | STRING_TABLE |String table entries, uint_x code, followed by uint_x len, followed uy char8 data. Must be less than 1024 bytes. |
-| EntryCount           | uint_x | 1-5    | MULTIPLE_ENTRIES  | The number of message entries following header. Assume 1 if not included |
+| StringTableData      | varies | varies | STRING_TABLE |String table entries, uint_x code, followed by uint_x len, followed by char8 data. At most 1024 bytes, not counting StringTableCount. |
+| EntryCount           | uint_x | 1-5    | MULTIPLE_ENTRIES  | The number of message entries following header, at most 65535. Assume 1 if not included |
 | Extended_len         | uint_x | 1-5    | EXTENDED | Length of extended headers in bytes |
 | Extended             | uint8  | varies | EXTENDED | Extended headers. Shall use little endian. |
 
@@ -194,7 +201,7 @@ The message entry header is defined as:
 
 | Field Name           | Type   | Bytes  | Flag | Description |
 | ---                  | ---    | ---    | ---  | ---         |
-| EntrySize            | uint_x | 1-5    |      | The total size of the entry in bytes, including message elements |
+| EntrySize            | uint_x | 1-5    |      | The total size of the entry in bytes, including the EntrySize field itself and the message elements |
 | EntryFlags           | uint8  | 1      |      | Flags for message entry |
 | EntryType            | uint16 | 2      |      | The type of the entry (request, response, or packet type) |
 | ServicePath_len      | uint_x | 1-5    | SERVICE_PATH_STR | The length of ServicePath in bytes after utf-8 encoding |
@@ -217,7 +224,7 @@ The message entry header is defined as:
 
 Message Elements contain values. The standard usage of message entries is discussed in [Robot Raconteur Value Types Standard](value_types.md).
 
-Message Version 4 introduces "ElementNumber". This is identical to "ElementName", but encoded as a number to save space when "ElementName" represents a number.
+Message Version 4 introduces "ElementNumber". This is identical to "ElementName", but encoded as a number to save space when "ElementName" represents a number. An element has either an ElementName (ELEMENT_NAME_STR or ELEMENT_NAME_CODE) or an ElementNumber (ELEMENT_NUMBER), never both.
 
 The message element flags are defined as:
 
@@ -236,14 +243,14 @@ The message element header is defined as:
 
 | Field Name           | Type   | Bytes  | Flag | Description |
 | ---                  | ---    | ---    | ---  | ---         |
-| ElementSize          | uint_x | 1-5    |      | The total size of the entry in bytes, including array data or nested message elements |
+| ElementSize          | uint_x | 1-5    |      | The total size of the element in bytes, including the ElementSize field itself and the array data or nested message elements |
 | ElementFlags         | uint8  | 1      |      | Flags for the element |
 | ElementName_len      | uint_x | 1-5    | ELEMENT_NAME_STR | The length of ElementName in bytes after utf-8 encoding |
 | ElementName          | utf-8  | varies | ELEMENT_NAME_STR | The ElementName encoded as utf-8 string |
 | ElementNameCode      | uint_x | 1-5    | ELEMENT_NAME_CODE | String table code for ElementName |
 | ElementNumber        | int_x | 1-5    | ELEMENT_NUMBER | The number of the element |
-| ElementType          | uint16 | 2      |     | Data type code for the data |
-| ElementTypeName_len  | uint_x | 1-5    | ELEMENT_TYPE_NAME_STR | The length of ElementTypeName_len in bytes after utf-8 encoding |
+| ElementType          | uint16 | 2      |     | Data type code for the data. Must be at most 127 |
+| ElementTypeName_len  | uint_x | 1-5    | ELEMENT_TYPE_NAME_STR | The length of ElementTypeName in bytes after utf-8 encoding |
 | ElementTypeName      | utf-8  | varies | ELEMENT_TYPE_NAME_STR | The ElementTypeName encoded as utf-8 string |
 | ElementTypeNameCode  | uint_x | 1-5    | ELEMENT_TYPE_NAME_CODE | String table code for ElementTypeName |
 | MetaData_len         | uint_x | 1-5    | META_INFO | The length of MetaData in bytes after utf-8 encoding |
@@ -283,6 +290,8 @@ Nested elements are detected by the ElementType value. There is no universal fla
 **Array data is always little endian.**
 
 ## Default string table
+
+Some strings appear twice in the table (`nodeid` as 136 and 140, `ServiceIndex` as 268 and 588). Decoders must accept both codes. Encoders use the lower code.
 
 | Code | String |
 | ---  | ---    |
