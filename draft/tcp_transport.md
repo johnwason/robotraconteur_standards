@@ -14,7 +14,7 @@ Copyright &copy; 2020 Wason Technology, LLC
 
 ## Abstract
 
-The TCP Transport is the standard transport for communicating between Robot Raconteur nodes. TCP is a ubiquitous network protocol, and is supported by virtually all networked devices. The TCP Transport implements the Basic Stream Protocol, with extensions for HTTP Web Sockets and Transport Layer Security (TLS). The TCP transport has full support for both IPv4 and IPv6. UDP broadcast and/or multicast is used for node discovery. Port 48653 for TCP and UDP are officially registered with IANA for use with Robot Raconteur.
+The TCP Transport is the standard transport for communicating between Robot Raconteur nodes. TCP is a ubiquitous network protocol, and is supported by virtually all networked devices. The TCP Transport implements the Basic Stream Protocol, with extensions for HTTP Web Sockets and Transport Layer Security (TLS). The TCP transport has full support for both IPv4 and IPv6. UDP broadcast and/or multicast is used for node discovery. Port 48653 for TCP and UDP are officially registered with IANA for use with Robot Raconteur. On a host, TCP port 48653 is reserved for the Robot Raconteur port sharer, which forwards connections to the nodes on that host. Nodes that listen directly use other ports, and must not listen on 48653 themselves.
 
 ## Introduction
 
@@ -41,7 +41,7 @@ The TCP Transport supports the following schemes:
 | rr+wss     | HTTPS encrypted WebSocket over TCP with unencrypted Robot Raconteur stream |
 | rrs+wss    | HTTPS encrypted WebSocket over TCP with encrypted Robot Raconteur stream |
 
-TLS encryption uses STARTTLS to enable encryption and uses Robot Raconteur Node Certificates to identify peers. See [TLS Security](#TLS-Security) and [Robot Raconteur Node Certificates](node_certificates.md) for more details.
+TLS encryption uses STARTTLS to enable encryption and uses Robot Raconteur Node Certificates to identify peers. See [TLS Security](#TLS-Security) and [Robot Raconteur TLS Certificates](tls_certificates.md) for more details.
 
 WebSockets are used to provide compatibility with Web Browsers and HTTP servers. See [WebSockets](#WebSockets) for more details, and how encryption is used with WebSockets.
 
@@ -59,7 +59,7 @@ When using Robot Raconteur on a local network, the IPv6 addresses will nearly al
 
 IPv6 addresses also have the concept of "scope-ids" following a percent symbol after the address. For example, `[fe80::30b4:9a80:7758:2377%14]` is the same address as before with a scope-id. The scope-id refers to which physical adapter on the computer can contact the link local address in question. The scope-id is used by the *local* computer, and can vary from computer to computer. Robot Raconteur automatically tests all scope-ids, so scope-ids do not normally need to be specified.
 
-The port component of the URL specifies which TCP port from which the server is accepting connections. If not specified, it default to the official port 48653. This port is officially registered with IANA for use by Robot Raconteur.
+The port component of the URL specifies which TCP port from which the server is accepting connections. If not specified, it defaults to the official port 48653 for the `rr+tcp` and `rrs+tcp` schemes, to 80 for `rr+ws` and `rrs+ws`, and to 443 for `rr+wss` and `rrs+wss`. Port 48653 is officially registered with IANA for use by Robot Raconteur, and on a host it is reserved for the port sharer (see [Abstract](#Abstract)).
 
 ### path
 
@@ -67,7 +67,7 @@ The path component is not used for standard TCP, and must be empty or a single s
 
 ### nodename and nodeid
 
-The nodename and nodeid component of the URL are not typically used by the TCP Transport. The routing informaiton of "CreateConnection" or "STARTTLS" request may be used to select the target node if multiple nodes are served by the same TCP port or server WebSocket.
+The client copies the nodeid and nodename components of the URL into the ReceiverNodeID and ReceiverNodeName header fields of the "CreateConnection" and "STARTTLS" requests. The server uses them to select the target node if multiple nodes are served by the same TCP port or server WebSocket, and the connection fails if they do not match the node.
 
 ### service
 
@@ -79,7 +79,7 @@ Additional query parameters are ignored by the URL. Extra parameters may be usef
 
 ## TCP
 
-TCP is the workhorse transport protocol for the modern internet. It is defined in IETF RFC 293. On modern computers, TCP is access using the Berkeley Sockets API (or WinSock on Windows). The Berkeley Socket API allows clients to connect using an IP address and port, send and receive data, and close connections. For servers, it allows programs to bind to TCP ports, listen, and accept incoming connections. Robot Raconteur uses standard TCP with sockets for its basic communication. The connection is treated as a stream, using the [Robot Raconteur Basic Stream Protocol](basic_stream_protocol.md). Additional features including WebSockets and TLS are layered over the TCP stream for additional functionality.
+TCP is the workhorse transport protocol for the modern internet. It is defined in IETF RFC 793. On modern computers, TCP is access using the Berkeley Sockets API (or WinSock on Windows). The Berkeley Socket API allows clients to connect using an IP address and port, send and receive data, and close connections. For servers, it allows programs to bind to TCP ports, listen, and accept incoming connections. Robot Raconteur uses standard TCP with sockets for its basic communication. The connection is treated as a stream, using the [Robot Raconteur Basic Stream Protocol](basic_stream_protocol.md). Additional features including WebSockets and TLS are layered over the TCP stream for additional functionality.
 
 ## WebSockets
 
@@ -91,7 +91,7 @@ Robot Raconteur uses the following WebSocket protocol name:
 
 `robotraconteur.robotraconteur.com`
 
-Four aspects of the WebSocket protocol are important for the TCP Transport:
+Five aspects of the WebSocket protocol are important for the TCP Transport:
 
 * Opening Handshake
 * Origin Control
@@ -101,21 +101,21 @@ Four aspects of the WebSocket protocol are important for the TCP Transport:
 
 ### Opening Handshake
 
-The opening handshake is discussed in section 4 of IETF RFC 6455. The handshake is an HTTP `GET` request, with an `Upgrade: websocket` field in the request header. The client must respond as specified in the RFC, with additional verification steps as described in Section 4.7 of the RFC (`Sec-WebSocket-Key` header field). The `Origin` of the client *should* also be verified. Once the handshake is complete, WebSocket frames can be used to communicate Robot Raconteur stream data.
+The opening handshake is discussed in section 4 of IETF RFC 6455. The handshake is an HTTP `GET` request, with an `Upgrade: websocket` field in the request header. Only WebSocket version 13 is supported. If the client sends a `Sec-WebSocket-Protocol` header, it must include `robotraconteur.robotraconteur.com`; otherwise, or if the upgrade or version header is wrong, the server responds `426 Upgrade Required`. The client must respond as specified in the RFC, with additional verification steps as described in Section 4.7 of the RFC (`Sec-WebSocket-Key` header field). The `Origin` of the client *should* also be verified. Once the handshake is complete, WebSocket frames can be used to communicate Robot Raconteur stream data.
 
 ### Origin Control
 
-WebSockets are vulnerable to "Cross-Site Scripting (XSS) Attacks". A malicious web page can access servers and devices that it is not supposed to, and make requests to the devices. This is a common vector of attack against devices like home internet routers. A malicious website will direct requests toward 192.168.1.1, and very often will be able to access the home router, even though the user has only visited a web page. WebSockets attempt to protect against this method of attack with the `Origin` field in the request header. The web browser will include the `authority` portion of the URL of the web page attempting to make the request. For instance, a web page served by the Wason Technology server would have the field `Origin: wasontech.com`. See IETF RFC 6455 Section 4.2.1. The `Origin` for webpages served of the filesystem will typically be empty, or the string "null". Robot Raconteur clients initiating connections should omit the `Origin` field. Robot Raconteur nodes accepting WebSocket connections *should* check the `Origin` header to guard against XSS attacks. `Origin` values served from the `robotraconteur.com` domain and subdomains *should* be considered trusted.
+WebSockets are vulnerable to "Cross-Site Scripting (XSS) Attacks". A malicious web page can access servers and devices that it is not supposed to, and make requests to the devices. This is a common vector of attack against devices like home internet routers. A malicious website will direct requests toward 192.168.1.1, and very often will be able to access the home router, even though the user has only visited a web page. WebSockets attempt to protect against this method of attack with the `Origin` field in the request header. The web browser will include the scheme, host, and optional port of the web page attempting to make the request, in the form `scheme://host[:port]`. For instance, a web page served by the Wason Technology server would have the field `Origin: https://wasontech.com`. See IETF RFC 6455 Section 4.2.1 and IETF RFC 6454. The `Origin` for webpages served of the filesystem will typically be the string "null" or start with `file://`. Robot Raconteur clients initiating connections should omit the `Origin` field. Robot Raconteur nodes accepting WebSocket connections *should* check the `Origin` header to guard against XSS attacks, and respond `403 Forbidden Origin` to an origin that is not allowed. A request without an `Origin` header is accepted. The default allowed origins are `null`, `file://`, `https://robotraconteur.com`, and `https://*.robotraconteur.com` (with or without port 443); implementations may allow the user to change this list.
 
 ### Data Framing
 
-Robot Raconteur message data is encapsulated in "Binary" WebSocket frames, as defined in the RFC. Each frame must contain no more than 64 KB of data. Messages that are larger than 64 KB must be broken up into multiple frames. Messages *should* start on a frame boundary, but this is not required. Messages are broken up into 64 KB to prevent buffering issues in web browsers and HTTP servers.
+Robot Raconteur message data is encapsulated in "Binary" WebSocket frames, as defined in the RFC. Each frame must contain no more than 65535 bytes of data, so that the frame length fits the 16-bit length field. Messages that are larger than this must be broken up into multiple frames. Each frame is sent as a complete WebSocket message, with the FIN bit set; the stream is reassembled from the frame payloads, not from WebSocket message boundaries. Messages *should* start on a frame boundary, but this is not required. Messages are broken up to prevent buffering issues in web browsers and HTTP servers.
 
 ### Frame Masking
 
 WebSocket frames "mask" frames sent from a client to the server. This is another attempt to guard against XSS attacks. A clever attacker could potentially use unmodified data to attack a proxy or another server. Masking exclusive-ors (XOR) the data with a 32-bit integer to reversibly scramble the data. This masking is not a form of encryption since the mask value is included in the frame. Rather, it is only intended to stymie XSS attackers. Robot Raconteur clients *must* implement masking, or HTTP servers will reject the frames. Services must have the ability to interpret incoming masked frames, but *must not* mask sent frames. See Section 5.3 of the RFC.
 
-### Control Masking
+### Control Messages
 
 Robot Raconteur *must* correctly respond to Ping-Pong control messages and Close requests, as defined in 5.5 of the RFC. In general Ping-Pong frames should not be generated, since the Robot Raconteur stream protocol is continuously sending heartbeat messages. Robot Raconteur nodes are not required to fully implement the Close control message, and may simply terminate the TCP connection when finished. The TCP connection *should* be terminated if a Close message is received.
 
@@ -152,13 +152,13 @@ Once the TCP socket connection has been established, the connection can be upgra
 
 If the client has specified the URL scheme `rr+ws` or `rrs+ws`, the client must now initiate a handshake as discussed in [Opening Handshake](#Opening-Handshake). This handshake is an HTTP `GET` request with an `Upgrade` header field. Once the handshake is complete, the stream may be initiated by sending a `CreateConnection` message if the `rr+ws` scheme was specified, or continue to TLS handshake if the `rrs+ws` scheme was specified.
 
-The service node most be able to detect whether the incoming connection is Robot Raconteur standard TCP, or if the incoming connection is an HTTP handshake. This is accomplished by looking at the first four bytes of data received. If the first four bytes are the ASCII text `RRAC`, the incoming connection is a standard Robot Raconteur stream. If the first four bytes are the ASCII text `GET `, then the incoming connection is an HTTP handshake. If an HTTP handshake is the received, the headers must be evaluated to see if an `Upgrade: websocket` header field is present. If it is, a WebSocket handshake should be completed. Once complete, the service should wait for the client to send an initial stream message. If it is not present, the client is requesting a file. The service may optionally respond with a file, if configured to serve resources over TCP.
+The service node most be able to detect whether the incoming connection is Robot Raconteur standard TCP, or if the incoming connection is an HTTP handshake. This is accomplished by looking at the first four bytes of data received. If the first four bytes are the ASCII text `RRAC`, the incoming connection is a standard Robot Raconteur stream. If the first four bytes are the ASCII text `GET ` (or `GET` followed by a tab), then the incoming connection is an HTTP handshake. If the first four bytes are neither, the server responds `HTTP/1.1 404 File Not Found` and closes the connection. If fewer than four bytes are received within 5 seconds, the connection is closed. If an HTTP handshake is the received, the headers must be evaluated to see if an `Upgrade: websocket` header field is present. If it is, a WebSocket handshake should be completed. Once complete, the service should wait for the client to send an initial stream message. If it is not present, the client is requesting a file. The service may optionally respond with a file, if configured to serve resources over TCP.
 
 Once a WebSocket handshake has been complete, or standard Robot Raconteur connection has been detected, the service will wait for the initializing message.
 
 ### Start TLS encryption (optional)
 
-If the client has specified the URL scheme `rrs+tcp` or `rrs+ws`, the client must now send a `STARTTLS` message. This `STARTTLS` message is a StreamOp message with the member name `STARTTLS`. The client *may* specify the desired server node by filling in the RemoteNodeID and/or the RemoteNodeName if the TCP port is shared by more than one node. If the client wants to authenticate with a client certificate, it may add a "mutualauth" message element to the request. The server responds with a `STARTTLS` StreamOp response, optionally with a "mutualauth" message element if it agrees to mutual authentication.
+If the client has specified the URL scheme `rrs+tcp` or `rrs+ws`, the client must now send a `STARTTLS` message. This `STARTTLS` message is a StreamOp message with the member name `STARTTLS`. The client fills in the ReceiverNodeID and/or the ReceiverNodeName header fields from the nodeid and nodename of the URL, which select the desired server node if the TCP port is shared by more than one node. The server must respond within 5 seconds, or the client closes the connection. If the client wants to authenticate with a client certificate, it may add a "mutualauth" message element to the request. The server responds with a `STARTTLS` StreamOp response, optionally with a "mutualauth" message element if it agrees to mutual authentication.
 
 ##### Request:
 
@@ -191,9 +191,9 @@ Direction: Service to Client
     * ElementType: 11 (string)
     * Data: utf-8 string "true" to enable mutual authentication, or "false" to disable (default "false"). Must be first enabled by client.
 
-Once both the client and service have sent and received `STARTTLS` messages, a TLS handshake occurs. The TLS certificates must be verified according to  [Robot Raconteur TLS Certificate Standard](node_tls_certificates.md). Any errors in the handshake must result in the TCP connection being immediately terminated.
+Once both the client and service have sent and received `STARTTLS` messages, a TLS handshake occurs. The server always requests an optional client certificate during the handshake, whatever the "mutualauth" element says, because the plaintext element can be removed in transit. The TLS certificates must be verified according to [Robot Raconteur TLS Certificate Standard](tls_certificates.md). Any errors in the handshake must result in the TCP connection being immediately terminated.
 
-Once the TLS handshake is complete, all messages are protected using TLS. The stream may be initialized using the `CreateConnection` message as specified in [Robot Raconteur Basic Stream Protocol Standard](framework_architecture.md).
+Once the TLS handshake is complete, all messages are protected using TLS. The stream may be initialized using the `CreateConnection` message as specified in [Robot Raconteur Basic Stream Protocol Standard](basic_stream_protocol.md).
 
 When the `rrs+ws` scheme is used, the Robot Raconteur messages are protected by TLS, but the WebSocket handshake and frame information is not. This is made available for use on a local network since HTTPS is poorly supported, however any data sent over public networks including the Internet *should* be protected using `rrs+tcp` or `rr+wss` since all data is protected, including the handshakes and framing.
 
@@ -225,7 +225,7 @@ Node and Service discovery is described in [Robot Raconteur Node and Service Dis
 
 Steps 2 and 3 are discussed in [Robot Raconteur Node and Service Discovery Standard](discovery.md) and will not be discussed again here.
 
-Step 1 on a local network involves announcing the existence of a node to all systems on the network. On an IP network, this is accomplished using UDP. UDP discovery packets are sent using broadcast (IPv4) or multicast (IPv6) so that they are delivered to all listening systems. Each UDP packet contains a single Robot Raconteur Node Announce Packet, as discussed in [Robot Raconteur Node and Service Discovery Standard](discovery.md). This announce packet contains a magic, the NodeID, the NodeName, and the URL for connection to the RobotRaconteurServiceIndex of the node. The specified connection URL should have the same IP address as the send field of the UDP packet. Packets that do not follow this rule may be ignored by clients.
+Step 1 on a local network involves announcing the existence of a node to all systems on the network. On an IP network, this is accomplished using UDP. UDP discovery packets are sent using broadcast (IPv4) or multicast (IPv6) so that they are delivered to all listening systems. Each UDP packet contains a single Robot Raconteur Node Announce Packet, as discussed in [Robot Raconteur Node and Service Discovery Standard](discovery.md). This announce packet contains a magic, the NodeID, the NodeName, and the URL for connection to the RobotRaconteurServiceIndex of the node. The URL host must be an IP address literal, and the URL must be at most 256 characters. Receivers check the URL host against the sender address of the UDP packet and ignore packets that fail: the address family must match; an IPv4 host must match the first two octets of the sender address; an IPv6 host must be a link-local or site-local address; a loopback host is only accepted from a loopback sender.
 
 ### UDP Discovery Packet Addresses and Port
 
@@ -243,7 +243,7 @@ IPv6 discovery uses the following multicast addresses:
 | ---     | --- |
 | ff01::ba86 | node-local |
 | ff02::ba86 | link-local |
-| ff03::ba86 | site-local |
+| ff05::ba86 | site-local |
 
 The meanings of node-local, link-local, and site-local are defined in IETF RFC 4291. By default, only link-local IPv6 discovery is enabled.
 
@@ -254,12 +254,13 @@ Using UDP multicast is challenging, because excessive announcements can cause ne
 1. Passive announce
 2. Call and response
 
-When using passive announce, service nodes passively send discovery packets every 10 - 15 seconds at all times. While this is simple and effective, it can cause significant network usage if there are a lot of nodes. Client nodes shall assume that if an announce node has not been received for 60 seconds the node has been closed.
+Service nodes send the first announce packet 500 ms after discovery starts, and then periodically. The announce period is 55 seconds by default. It may be configured, with a minimum of 500 ms. Client nodes shall assume that if an announce packet has not been received for 60 seconds the node has been closed. A shorter announce period is simple and effective, but can cause significant network usage if there are a lot of nodes.
 
-When using call and response, service nodes passively send discovery packets every 55 seconds. Since it is assumed that clients will consider the node lost after 60 seconds, this period will refresh the node announce with clients. Since 55 seconds is a long time for users to wait to detect nodes, clients may also send a Node Announce Request Packet. This packet has the following format:
+Since 55 seconds is a long time for users to wait to detect nodes, clients may also send a Node Announce Request Packet. This packet has the following format:
 
     Robot Raconteur Discovery Request Packet\n
+    {request-nodeid}\n
 
-Where `\n` is a Unix newline. There is no leading whitespace. This packet only contains the magic string, and is sent using the same UDP IP addresses as announce packet. Clients should send three of these request packets, with 900 ms to 1500 ms delay between packets. The exact delay should be selected randomly. When clients receive a request packet, it should send three announce packets, with 250 ms to 1000 ms between packets. The exact delay should also be selected randomly. To prevent excessive sending of announce packets, after the six initial announce packets, the node shall limit announce packet sending to every 15 seconds for one or two minutes. The node shall send the announce packet over the broadcast/multicast address. It shall not unicast the announce packet to the sender of the request packet. It also shall not respond to request packets that are not sent by a device on the local subnet or using link-local IPv6 addresses.
+Where `\n` is a Unix newline and `{request-nodeid}` is a NodeID in the standard string format, chosen by the sender to recognize its own requests. There is no leading whitespace. Receivers ignore a request packet that does not have a second line starting with a valid NodeID, and ignore requests that carry their own request NodeID. The packet is sent using the same UDP IP addresses as announce packets. Clients send three of these request packets: the first after a random delay of 250 ms to 1000 ms, and the others with a random delay of 900 ms to 1500 ms between packets. When a service node receives a request packet, it sends its next announce packet within 500 ms, by moving the periodic announce earlier; it does not send additional announce packets. The node shall send the announce packet over the broadcast/multicast address. It shall not unicast the announce packet to the sender of the request packet. Request packets are not filtered by sender address.
 
 The announce packets shall use IPv4 or IPv6 addresses in the connection URL. The URL shall not use hostnames, DNS names, or include the IPv6 scope-id.
