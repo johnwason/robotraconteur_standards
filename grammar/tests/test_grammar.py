@@ -23,7 +23,7 @@ sys.path.insert(0, str(GRAMMAR_DIR))
 
 import robdef_check  # noqa: E402
 
-SPEC_PATH = REPO_ROOT / "draft" / "service_defintion.md"
+SPEC_PATH = REPO_ROOT / "draft" / "service_definition.md"
 
 # Files in the robotraconteur repository that predate stdver 0.9 and use
 # deprecated syntax (`option`, `end struct`, `end object`). The specification
@@ -144,6 +144,6 @@ def test_spec_matches_grammar_file():
     spec_rules = _normalize_ebnf("\n".join(blocks))
     file_rules = _normalize_ebnf(robdef_check.GRAMMAR_PATH.read_text())
     assert spec_rules == file_rules, (
-        "the ```ebnf blocks in draft/service_defintion.md must contain exactly the rules in "
+        "the ```ebnf blocks in draft/service_definition.md must contain exactly the rules in "
         "grammar/service_definition.ebnf, in the same order"
     )

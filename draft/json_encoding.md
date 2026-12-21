@@ -52,7 +52,7 @@ The root envelope may contain:
 | `$schema` | No, but writers should include it | The URI of a JSON Schema for the document. See [Version](#version) |
 | Other names starting with `$` | No | Metadata. See [Metadata](#metadata) |
 
-`$robotraconteur-robdef`, if present, is an array of strings. Each string is one service definition in the standard text format, as described in the [Robot Raconteur Service Definition Standard](service_defintion.md). Writers should include every service definition the document's types use, including imported ones, unless the reader is known to have them. If the reader already has a service definition with the same name, the embedded one must be identical to it: readers skip an identical embedded definition and reject a document whose embedded definition differs from the one they have. Two service definitions in `$robotraconteur-robdef` must not have the same name, and readers must reject a document in which they do.
+`$robotraconteur-robdef`, if present, is an array of strings. Each string is one service definition in the standard text format, as described in the [Robot Raconteur Service Definition Standard](service_definition.md). Writers should include every service definition the document's types use, including imported ones, unless the reader is known to have them. If the reader already has a service definition with the same name, the embedded one must be identical to it: readers skip an identical embedded definition and reject a document whose embedded definition differs from the one they have. Two service definitions in `$robotraconteur-robdef` must not have the same name, and readers must reject a document in which they do.
 `$schema` and `$robotraconteur-robdef` are only allowed at the root. Readers must reject an envelope anywhere else in the document that contains either.
 
 ### Version
@@ -113,7 +113,7 @@ Metadata exists only in JSON. Robot Raconteur values have no metadata, so it is 
 
 ## Type Strings
 
-A type string is a Robot Raconteur type, written as in a service definition, with every named type fully qualified: a `VALUE_TYPE` of the grammar in the [Service Definition Standard](service_defintion.md#type-syntax), whose named types are `QUALIFIED_NAME`s. For example:
+A type string is a Robot Raconteur type, written as in a service definition, with every named type fully qualified: a `VALUE_TYPE` of the grammar in the [Service Definition Standard](service_definition.md#type-syntax), whose named types are `QUALIFIED_NAME`s. For example:
 
 ```
 double
@@ -200,7 +200,7 @@ Multidimensional arrays must not be null.
 
 A structure is an object with one property for each field, named as in the service definition, holding the field's value. Writers must include every field. Property order is not significant. A structure may be null.
 
-Readers must reject a structure with a missing field. Readers must ignore a property that is not a field of the structure, so that a document written with a newer version of a service definition, which adds fields, can still be read. Readers ignore the value of such a property whatever it holds, and need not check it against the rules for envelopes: only the type of the field, which the reader does not have, says where an envelope is allowed in it. Writers must still write a valid value. Such a property must still have a valid field name: a `NAME` of the [Service Definition Standard](service_defintion.md#names), which is an identifier that is not a keyword and is not reserved, so `end`, `double`, `this`, `rrvalue`, `RobotRaconteurX`, and `get_x` are not allowed. These rules apply to pods and namedarrays too.
+Readers must reject a structure with a missing field. Readers must ignore a property that is not a field of the structure, so that a document written with a newer version of a service definition, which adds fields, can still be read. Readers ignore the value of such a property whatever it holds, and need not check it against the rules for envelopes: only the type of the field, which the reader does not have, says where an envelope is allowed in it. Writers must still write a valid value. Such a property must still have a valid field name: a `NAME` of the [Service Definition Standard](service_definition.md#names), which is an identifier that is not a keyword and is not reserved, so `end`, `double`, `this`, `rrvalue`, `RobotRaconteurX`, and `get_x` are not allowed. These rules apply to pods and namedarrays too.
 
 ```json
 { "time": 1.5, "robot_position": [0.1, 0.2] }

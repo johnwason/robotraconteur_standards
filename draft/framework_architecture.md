@@ -251,7 +251,7 @@ The following features are desirable for a transport:
 * `object`: An object type consisting of `property`, `function`, `event`, `objref`, `pipe`, `callback`, `wire`, and `memory` members
 * `exception`: A specialized exception type
 
-"Service Definitions" are used to generate "Thunk Code" at build time for compiled languages or interpreted at runtime for scripting languages. See [Robot Raconteur Service Definitions](service_defintion.md) or  [Robot Raconteur Object Protocol](object_protocol.md) for more details.
+"Service Definitions" are used to generate "Thunk Code" at build time for compiled languages or interpreted at runtime for scripting languages. See [Robot Raconteur Service Definitions](service_definition.md) or  [Robot Raconteur Object Protocol](object_protocol.md) for more details.
 
 ## Augmented Object-Oriented Model
 
