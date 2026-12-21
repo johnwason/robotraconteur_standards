@@ -66,7 +66,7 @@ A "Service Factory" manages the types defined by a "Service Definition".
 
 ### Service
 
-A service is a collection of objects that a a client can communicate with. The service is managed by a "Service Context" and communicate with clients through "Server Endpoints".
+A service is a collection of objects that a a client can communicate with. The service is managed by a "Server Context" and communicate with clients through "Server Endpoints".
 
 ### Service Object
 
@@ -151,7 +151,7 @@ The above diagram shows the different elements that implement a client - service
  Robot Raconteur Nodes use an "Identifiers" to uniquely identify nodes. A node identifier consists of a "NodeID", a 128 - bit universally unique identifier (UUID) and a "NodeName", a string representing the name.
 
 * The "NodeID" shall be a UUID4 style random UUID, generated with sufficient entropy to guarantee uniqueness.
-* The "NodeName" shall be an ASCII string containing segments consisting of US English letters, numbers, and underscores, separated by periods. Segments shall not start or end with an underscore, and shall not begin with a number. The name shall not begin or end with a period, and periods must be separated by segments. It is suggested that the reversed internet domain name be used when naming nodes, similar to Java package naming.
+* The "NodeName" shall be an ASCII string that starts with a US English letter, followed by letters, numbers, underscores, periods, and dashes (regex `^[a-zA-Z][a-zA-Z0-9_\.\-]*$`), at most 1024 characters. It is suggested that the reversed internet domain name be used when naming nodes, similar to Java package naming. Discovery ignores NodeNames longer than 128 characters (see [Robot Raconteur Node and Service Discovery](discovery.md)).
 
 The "NodeID" shall be used to address a node whenever practical. The "NodeName" shall be used when a human-readable form of address is required.
 
@@ -163,9 +163,9 @@ The node can be configured to be a client (Client Node) if it will only be used 
 
 ## Endpoints
 
-Connections to other nodes are formed by creating "endpoint" pairs through "transports". A message sent to an endpoint shall be transmitted to the remote endpoint, and vice versa. These endpoints will normally use "transports" to transmit messages, but this is not required. Endpoints are identified within a node with an unsigned 32 bit integer, unique to that endpoint within the instance. This is referred to as the "EndpointID". The combination of "NodeID" and "EndpointID" shall be unique within the life time of an instance. (Note that EndpointID will reset when a node is restarted).
+Connections to other nodes are formed by creating "endpoint" pairs through "transports". A message sent to an endpoint shall be transmitted to the remote endpoint, and vice versa. These endpoints will normally use "transports" to transmit messages, but this is not required. Endpoints are identified within a node with an unsigned 32 bit integer, unique among the open endpoints of the instance. This is referred to as the "EndpointID". The value 0 means "no endpoint".
 
-* EndpointID shall be a 32 bit unsigned integer unique within the lifetime of an instance.
+* EndpointID shall be a nonzero 32 bit unsigned integer, chosen at random. It shall not be the EndpointID of an open endpoint, and shall not reuse the EndpointID of an endpoint that was closed in the last 300 seconds. EndpointIDs are not unique over the whole lifetime of an instance.
 
 ## Message
 
@@ -173,7 +173,7 @@ Messages are structures used to communicate between nodes using "Endpoints" and 
 
 * Sender and Receiver NodeIDs and NodeNames for addressing
 * Sender and Receiver EndpointIDs for routing messages
-* Requested QoS (assumed reliable unless specified)
+* Requested QoS (assumed reliable unless specified), given by flags in the header
 * Transport specific information
 
 "Message Entries" contain a single request/response or packet. A "Message Entry" has the following contents:
@@ -183,11 +183,14 @@ Messages are structures used to communicate between nodes using "Endpoints" and 
 * The MemberName, a string representing the member within the "Service Object" the entry is associated with
 * The RequestID, a number used to match up a response message with the request
 * The ErrorType, a numeric code representing an error condition, or zero.
-* Requested QoS for the message (assumed reliable unless specified)
 * Data and parameters in the form of a list of "Message Elements"
+
+Message Entries do not have their own QoS field; the QoS of the message header applies to all of its entries.
 
 "Message Elements" contain the data associated with the "Message Element". This data is arbitrary and depends on the purpose of the message. For instance, in a function call request the "Message Elements" contain the parameters, and in the response the "Message Elements" contain the return value. "Message Elements" can encode the following data types:
 
+* Strings: `string` (utf-8)
+* Boolean arrays: `bool`
 * Floating point arrays: `single` (32-bit floating point), `double` (64-bit floating point)
 * Integer arrays: `int8`, `int16`, `int32`, `int64`
 * Unsigned integer arrays: `uint8`, `uint16`, `uint32`, `uint64`
@@ -207,7 +210,7 @@ For structures, maps, lists, pods, named arrays, "Message Elements" are stored w
 
 "Message Elements" have the following contents:
 
-* ElementName or ElementNumber: A name string or int32 number for the element. Numbers may be used lists and int32 keyed maps for efficiency
+* ElementName or ElementNumber: A name string or int32 number for the element. Numbers may be used for lists, int32 keyed maps, and the entries of pod arrays for efficiency
 * ElementType: A numeric code of the contained data's type
 * ElementTypeName: A string of the data type for structure, pod, or named array
 * Data: The data as either a numeric array or nested "Message Elements"
@@ -220,7 +223,7 @@ Transports are used to transmit messages between nodes, using endpoint pairs. Ty
 
 * Transports are connection oriented, transmitting messages between endpoint pairs
 * The transport shall be capable of transmitting messages in both directions
-* The transport shall be fully reliable, meaning that messages will always arrive without errors
+* The transport shall be fully reliable for messages with reliable QoS (the default), meaning that these messages will always arrive without errors. Messages marked unreliable may be dropped, but must never be partially delivered
 * If an unrecoverable error occurs where a sent message cannot be accurately received, the transport must be destroyed and both endpoints destroyed
 * The transport must be capable of creating a connection based on a Robot Raconteur URL
 
@@ -248,7 +251,7 @@ The following features are desirable for a transport:
 * `object`: An object type consisting of `property`, `function`, `event`, `objref`, `pipe`, `callback`, `wire`, and `memory` members
 * `exception`: A specialized exception type
 
-"Service Definitions" are used to generate "Thunk Code" at build time for compiled languages or interpreted at runtime for scripting languages. See [Robot Raconteur Service Definitions](service_defintion.md) or  [Robot Raconteur Object Protocol](object_protocol.md) for more details.
+"Service Definitions" are used to generate "Thunk Code" at build time for compiled languages or interpreted at runtime for scripting languages. See [Robot Raconteur Service Definitions](service_definition.md) or  [Robot Raconteur Object Protocol](object_protocol.md) for more details.
 
 ## Augmented Object-Oriented Model
 
@@ -289,8 +292,8 @@ Wires are very similar to pipes, however rather than providing a stream of packe
 
 ### `memory`
 
-Memories represent a random-access segment of numeric primitive arrays or numeric primitive multi-dim arrays. The memory member is available
-for two reasons: it will break down large reads and writes into smaller calls to prevent buffer overruns (most transports limit message sizes to 10 MB) and the memory also provides the basis for shared-memory segments.
+Memories represent a random-access segment of numeric primitive, pod, or named arrays, or of their multi-dim arrays. The memory member is available
+for two reasons: it will break down large reads and writes into smaller calls to prevent buffer overruns (most transports limit message sizes to 12 MiB by default) and the memory also provides the basis for shared-memory segments.
 
 ## Robot Raconteur URL
 
@@ -304,13 +307,13 @@ where the authority component may be empty, or for IP networks:
 
 The `host` may be "localhost", a DNS address name, IPv4 address, IPv6 address, or other transport specific hostname.
 
-The `scheme` component starts with `rr` and may optionally hav a `+` followed by the transport to be used. For instance, `rr+tcp` would be a connection over TCP. The `rr` may optionally be `rrs` to specify that TLS should be used, for example `rrs+tcp` indicates that the connection will be made using TLS.
+The `scheme` component starts with `rr`, followed by a `+` and the transport to be used. For instance, `rr+tcp` would be a connection over TCP. The `rr` may optionally be `rrs` to specify that TLS should be used, for example `rrs+tcp` indicates that the connection will be made using TLS. There is no generic `rr://` scheme; each transport accepts only its own schemes. (The reference implementation also accepts a legacy `tcp://<host>:<port>/<nodeid or nodename>/<service>` format.)
 
 The components in brackets are optional. The `nodeid` and/or `nodename` can be used to specify the target node if it is ambiguous or for security requirements. The NodeID shall be in UUID canonical 8-4-4-4-12 hexadecimal string format.
 
 The `path` component is not used by Robot Raconteur, but may be required for when Robot Raconteur is embedded in another server.
 
-The `query` part contains the `service`, and optionally the `nodeid` and `nodename`. The rest of the query is ignored. This can be useful for when Robot Raconteur is embedded in another server.
+The `query` part contains the `service`, and optionally the `nodeid` and `nodename`. Other query parameters are ignored, which can be useful for when Robot Raconteur is embedded in another server. Every component of the query, separated by `&`, must have the form `name=value`; an empty component, such as one created by a trailing `&`, makes the URL invalid.
 
 The `transport` is a short representation of the transport in use, such as `tcp` or `local`.
 
@@ -320,4 +323,4 @@ A simple URL example:
 
 A more complicated example using TLS, paths, and additional query components:
 
-`rrs+ws://simple.example.robotraconteur.com/path/to/ws?rest_token=vwhqgfdoai&nodeid=82301bf1-e1ef-4e89-8d8f-0848291587ac&service=example_service&`
+`rrs+ws://simple.example.robotraconteur.com/path/to/ws?rest_token=vwhqgfdoai&nodeid=82301bf1-e1ef-4e89-8d8f-0848291587ac&service=example_service`

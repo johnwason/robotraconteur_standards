@@ -154,7 +154,7 @@ User-defined names are used throughout *Service Definition* files. These names m
 * Not begin with a number
 * Not begin or end with an underscore
 * Not begin with "rr" or "robotraconteur" in any upper and lower case combination
-  * Service name segments are exempt from this rule
+  * In a service name, this rule and the `get_`, `set_`, and `async_` rule apply to the first segment only; later segments are exempt. Service names starting with `RobotRaconteurTestService` or equal to `RobotRaconteurServiceIndex` are reserved for Robot Raconteur and exempt from the rules on reserved prefixes
 * Not begin with `get_`, `set_`, or `async_` in any upper and lower case combination
 * Not be `this`, `self`, or `Me`
 * Not be a keyword
@@ -173,6 +173,8 @@ NAME           ::= IDENTIFIER - KEYWORD
 ```ebnf
 SERVICE_NAME   ::= NAME ('.' NAME)*
 ```
+
+Service names ending with `_signed` are reserved.
 
 ## Fully Qualified Names
 
@@ -213,6 +215,8 @@ The following primitive types are supported:
 | `cdouble` | 16 | Complex double precision floating point |
 | `csingle` | 8 | Complex single precision floating point |
 | `bool` | 1 | Logical boolean |
+
+The *numeric* primitives are all primitives except `void` and `string`: the integer and floating point types, `cdouble`, `csingle`, and `bool`.
 
 *Primitives are non-nullable*
 *`void` can only be used for returns from functions*
@@ -261,7 +265,7 @@ Named arrays may contain:
 * numeric primitives
 * numeric primitive fixed-length arrays
 * named arrays
-* named arrays fix-length arrays
+* named arrays fixed-length arrays
 
 Recursive types are not allowed.
 
@@ -399,7 +403,7 @@ This declaration must only appear once.
 
 ### Standard Version
 
-The *Service Definition* standard version should follow the *Service Name*. (The version of this document.)
+The *Service Definition* standard version should follow the *Service Name*. It is the minimum version of Robot Raconteur required to use the service definition, and implementations shall reject a service definition with a greater `stdver` than their own version. It must be 0.9 or greater; a smaller value is a parse error. Some rules of this document depend on the `stdver`, as noted where they apply. A service definition without `stdver` has no minimum version and is parsed as predating 0.9.2, so the deprecated syntax below is accepted with a warning.
 
 ```ebnf
 stdver         ::= 'stdver' S VERSION NL
@@ -434,7 +438,7 @@ Constants are real numbers, real numeric arrays (single dimensional), or strings
 
 Strings allow JSON character escape sequences. A string may contain only printable ASCII characters; any other character, including tab, must be written as an escape sequence.
 
-Constant structures can be declared with fields pointing to other constants defined in the current service definition (not imported). Each `struct_field_value` gives the field name, followed by the name of the constant.
+Constant structures can be declared with fields pointing to other constants defined in the same scope: constants at service definition scope for a constant at service definition scope, and constants of the same block for a constant in a block. Imported constants cannot be used. Each `struct_field_value` gives the field name, followed by the name of the constant.
 
 ```ebnf
 constant       ::= 'constant' S constant_value NL
@@ -471,6 +475,7 @@ Enumeration values must satisfy the following rules:
 * Value must be within the valid range for an `int32`
 * Value must be specified as a decimal or hexadecimal literal (using `0x` prefix notation and [0-9a-fA-F] characters)
 * Decimal and hexadecimal may be specified as negative using dash symbol as prefix
+* Values must be unique within the enumeration
 * The first element must be given a value explicitly
 * Elements may be directly specified using an equal symbol, or will be implicitly set by incrementing the previous element by one
 * All elements must be separated by commas. A comma must be on the same line as the element before it.
@@ -648,8 +653,8 @@ Constants may appear using the same syntax as at *service definition* scope.
 
 ### Deprecated syntax
 
-* Older versions of Robot Raconteur used the `option` keyword. This is now deprecated, and should generate a warning and be ignored.
-* Older versions of Robot Raconteur include the type of block declaration with end, for example the `end` declaration for a structure would be `end struct` and the `end` declaration for `end object`. This is now deprecated and should be rejected for service definitions version 0.9 and higher.
+* Older versions of Robot Raconteur used the `option` keyword. This is now deprecated. It should generate a warning and be ignored for service definitions with `stdver` less than 0.9.2, and is rejected for `stdver` 0.9.2 and higher. The exception is `option version`, which sets the standard version for service definitions without `stdver`; it must not be used together with `stdver`.
+* Older versions of Robot Raconteur include the type of block declaration with end, for example the `end` declaration for a structure would be `end struct` and the `end` declaration for `end object`. This is now deprecated and should be rejected for service definitions with `stdver` 0.9.2 and higher.
 
 The grammar does not include deprecated syntax.
 
@@ -682,7 +687,7 @@ Service definitions are often received from other nodes, and are parsed and veri
 | Declarations at service definition scope (`using`, `constant`, `exception`, `enum`, `struct`, `pod`, `namedarray`, and `object` combined) | 256 |
 | Fields, members, constants, or enumeration values in one block (`struct`, `pod`, `namedarray`, `object`, or `enum`) | 512 |
 | Fields, members, and function, event, and callback parameters in one service definition | 2048 |
-| Length of a chain of declarations that each use the next: structures, pods, or named arrays used as field types; constant structures that refer to constant structures; imports; or implemented objects | 64 |
+| Length of a chain of declarations that each use the next: pods or named arrays used as field types; constant structures that refer to constant structures; imports; or implemented objects | 64 |
 | Service definitions verified together (a service definition and the service definitions it imports, directly or indirectly) | 1024 |
 
 ## Service Definition Verification
@@ -690,11 +695,14 @@ Service definitions are often received from other nodes, and are parsed and veri
 The following rules must be verified after a *Service Definition* has been parsed:
 
 * Names must be valid as described in the [Names](#names) section, including the rules on the `rr`, `robotraconteur`, `get_`, `set_`, and `async_` prefixes and the reserved names `this`, `self`, and `Me`
+* The service name follows the rules in [Names](#names) and [Service Definition Name](#service-definition-name), including the reserved `_signed` suffix
 * Service definition scope level names including the names of structs, pods, namedarrays, objects, exceptions, constants, enums, and using aliases, must be unique
 * Block scope names including the names of constants, fields, members, and enumeration values must be unique within the block. They are not required to be unique against service definition scope names.
+* Enumeration values must be unique within the enumeration
+* Parameter names of a function, event, or callback must be unique
 * Modifiers are valid and are unique, or have unique parameters if the modifier name is repeated. Unknown modifiers should be ignored and a warning generated. Modifier parameters that are names must refer to constants declared in the same scope.
 * All imported service definitions and service definition types are available
-* Imported service definitions do not have greater `stdver`
+* Imported service definitions do not have greater `stdver`. If the importing service definition has a `stdver`, every imported service definition must have one too
 * All types are valid and follow the rules for each type and usage, including:
   * Only numeric primitives, pods, and named arrays may be arrays. Strings, varvalues, and structures may not be arrays
   * Enumerations may not be used in arrays
@@ -703,7 +711,7 @@ The following rules must be verified after a *Service Definition* has been parse
   * Memory base types must be numeric primitives, pods, or named arrays
   * Objref types must be object types
   * Pods and named arrays must not be recursive
-* Constant values must be within the range of their type, and constant structure fields must refer to constants defined in the current service definition
+* Constant values must be within the range of their type, and constant structure fields must refer to constants defined in the same scope
 * All implemented object types exist, and the implementing object exactly implements each member and constant of the implemented object. No implicit inheritance is assumed.
 * All members and fields are valid
 * The limits in [Limits](#limits) are not exceeded

@@ -24,19 +24,23 @@ Streams are always unicast, with one stream in use for one pair of endpoints.
 
 **The stream MUST be reliable for messages that have reliable QoS**
 
-Messages are serialized and sent to the peer one after the other, in order, with no interleaving. By default Message Version 2 is used. See [Robot Raconteur Message Version 2 Serialization Format](message_v2.md). Other message versions can be negotiated, but Message Version 2 **must** be supported.
+Messages are serialized and sent to the peer one after the other, in order, with no interleaving. By default Message Version 2 is used. See [Robot Raconteur Message Version 2 Serialization Format](message_v2.md). Message Version 4 can be negotiated using capabilities during StreamOp(CreateConnection); see [Robot Raconteur Message Version 4 Serialization Format](message_v4.md). Message Version 2 **must** be supported. The StreamOp(CreateConnection) request and response are always sent using Message Version 2, whatever is negotiated.
 
 No specific timing or congestion control is specified. It is assumed the underlying stream will manage these considerations.
 
 ## StreamOp Requests
 
-StreamOp requests are "Stream Operations" that allow the stream to communicate. Only one StreamOp per direction may be in flight at any given time. The routing information is ignored (except for GetNodeID). The RequestID field is ignored. Only one entry per message is allowed for StreamOp.
+StreamOp requests are "Stream Operations" that allow the stream to communicate. Only one StreamOp per direction may be in flight at any given time. The routing information is ignored (except for CreateConnection and GetRemoteNodeID). The RequestID field is ignored. Only one entry per message is allowed for StreamOp.
 
 The following StreamOp are defined:
 
+#### StreamOp(GetRemoteNodeID)
+
+StreamOp(GetRemoteNodeID) requests the NodeID of the peer. The request and response have no data. The peer returns its NodeID in the SenderNodeID field of the response message header.
+
 #### StreamOp(CreateConnection)
 
-StreamOp(CreateConnection) establishes a stream connection. The client sends the request, and the service responds. The client should include the receiver routing information if available, with the sender routing information optionally blank. The service must respond with filled in routing information.
+StreamOp(CreateConnection) establishes a stream connection. The client sends the request, and the service responds. The client should include the receiver routing information if available, with the sender routing information optionally blank. The service must respond with filled in routing information. CreateConnection may only be sent once on a stream; a second CreateConnection is a protocol error.
 
 ##### Request:
 
@@ -88,12 +92,14 @@ Page Codes:
 | Page Code   | Name                | Notes                                |
 | ---         | ---                 | ---                                  |
 | 0x02000000  | MESSAGE2_BASIC_PAGE | Message Version 2 Basic Capabilities |
+| 0x04000000  | MESSAGE4_BASIC_PAGE | Message Version 4 Basic Capabilities. See [Message Version 4](message_v4.md) |
+| 0x04100000  | MESSAGE4_STRINGTABLE_PAGE | Message Version 4 String Table Capabilities. See [Message Version 4](message_v4.md) |
 
 Page Flags: (or'd together with page and flags on page)
 
 | Page Flag   | Name                           | Notes                                |
 | ---         | ---                            | ---                                  |
-| 0x00000001  | MESSAGE2_BASIC_ENABLE          | Enable Message Version 2. Ignored since Message Version 2 is always enabled |
+| 0x00000001  | MESSAGE2_BASIC_ENABLE          | Enable Message Version 2. Message Version 2 is required: if the client sends a MESSAGE2_BASIC_PAGE capability without this flag, the service returns a protocol error. If the client sends no MESSAGE2_BASIC_PAGE capability, this flag is assumed |
 | 0x00000002  | MESSAGE2_BASIC_CONNECTCOMBINED | Enable use of EntryType ConnectClientCombined (121) with Message Version 2 |
 
 Capabilities2 codes:
@@ -138,9 +144,19 @@ Currently supported capabilities names:
 
 | Name | Expected Capabilities Levels |
 | ---  | ---                          |
-| com.robotraconteur.v2 | Stream supports Message Version 2 Serialization Format  (always >1) |
-| com.robotraconteur.v2.0 | Stream supports Message Version 2.0 Serialization Format (always >1) |
+| com.robotraconteur.v2 | Stream supports Message Version 2 Serialization Format (always 1 or greater) |
+| com.robotraconteur.v2.0 | Stream supports Message Version 2.0 Serialization Format (always 1 or greater) |
 | com.robotraconteur.v2.minor | The minor revision number of Message Version 2.0 Serialization Format (currently zero) |
+| com.robotraconteur.message.v_max | The highest message version supported by the stream (4 if Message Version 4 is supported) |
+| com.robotraconteur.message.v4 | Stream supports Message Version 4 Serialization Format (1 if supported) |
+| com.robotraconteur.message.v4.0 | Stream supports Message Version 4.0 Serialization Format (1 if supported) |
+| com.robotraconteur.message.v4.minor | The minor revision number of Message Version 4.0 Serialization Format (currently zero) |
+| com.robotraconteur.stringtable | The highest string table version supported by the stream (4 if supported) |
+| com.robotraconteur.stringtable.v4 | Stream supports Message Version 4 string tables (1 if supported) |
+| com.robotraconteur.stringtable.v4.0 | Stream supports Message Version 4.0 string tables (1 if supported) |
+| com.robotraconteur.stringtable.v4.minor | The minor revision number of the Message Version 4 string tables (currently zero) |
+
+Unknown capability names return 0.
 
 ## Connection Tests and Timeouts
 
@@ -153,11 +169,11 @@ Connection Timeout: 15 seconds
 
 The parameters for connection may vary depending on the transport technology.
 
-Connection test messages, sometimes called ping-pong messages, are sent if no message has been received for the specified heartbeat period. The heartbeat should be sent by the client, and responded by the service. The connection test message entry must be the only entry in the message. Routing information is ignored.
+Connection test messages, sometimes called ping-pong messages, are sent if no message has been *sent* for the specified heartbeat period. Both the client and the service send heartbeats, and both must respond to a received heartbeat. The service uses a heartbeat period 1.2 times the configured period. The connection is closed if no message has been *received* for the connection timeout. The connection test message entry must be the only entry in the message. Routing information is ignored.
 
 ##### Request:
 
-Direction: Client to Service
+Direction: Either
 
 * EntryType: 111
 * ServicePath: *empty*
@@ -168,7 +184,7 @@ Direction: Client to Service
 
 ##### Response:
 
-Direction: Service to Client
+Direction: Either
 
 * EntryType: 112
 * ServicePath: *empty*
@@ -189,7 +205,7 @@ Since the stream is unicast for the session in use, the routing information is n
 
 ## Message size limits
 
-By default, messages larger than 10 MB shall cause the stream to immediately terminate. This limit can be adjusted as needed by the user.
+By default, messages larger than 12 MiB (12582912 bytes) shall cause the stream to immediately terminate. This limit can be adjusted as needed by the user. (The reference implementation's node setup raises it to 100 MiB.)
 
 ## Error Handling
 

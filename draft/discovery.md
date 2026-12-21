@@ -46,9 +46,18 @@ Where `\n` is a newline, `<nodeid>` is the NodeID in bracket format `{xxxxxxxx-x
 
 The connection URL must include the NodeID, must NOT include the NodeName, and should have service name `RobotRaconteurServiceIndex`.
 
+Announce packets should not exceed 2048 bytes. Senders omit the `ServiceStateNonce` line if including it would make the packet longer than 2048 bytes.
+
+Receivers apply the following checks:
+
+* A NodeName longer than 128 characters is ignored (the node is recorded without a name). Valid NodeNames match the regex `^[a-zA-Z][a-zA-Z0-9_\.\-]*$`
+* The URL must be at most 256 characters, otherwise the packet is ignored
+* The NodeID in the URL must match the NodeID on the second line, otherwise the packet is ignored
+* A `ServiceStateNonce` value of 32 characters or more is ignored
+
 Announce packets should match the following regex:
 
-    ^Robot Raconteur Node Discovery Packet\n\{[A-Fa-f0-9]{8}\-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}\}(?:,[a-zA-Z](?:\w*[a-zA-Z0-9])?(?:\.[a-zA-Z](?:\w*[a-zA-Z0-9])?)*)?\nrrs?\+\w{1,8}\:\/\/.*\/?nodeid=[A-Fa-f0-9]{8}\-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}\&service=RobotRaconteurServiceIndex\n(?:ServiceStateNonce: [A-Za-z0-9]{16}\n)?$
+    ^Robot Raconteur Node Discovery Packet\n\{[A-Fa-f0-9]{8}\-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}\}(?:,[a-zA-Z][a-zA-Z0-9_\.\-]*)?\nrrs?\+\w{1,8}\:\/\/.*\/?nodeid=[A-Fa-f0-9]{8}\-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}\&service=RobotRaconteurServiceIndex\n(?:ServiceStateNonce: [A-Za-z0-9]{16}\n)?$
 
 The URL scheme, authority, and path will vary depending on the transport.
 
@@ -88,7 +97,7 @@ The `Attributes` field is a varvalue map intended to contain arbitrary informati
 
 The `ServiceInfo` structure does not contain the NodeID and NodeName. For this reason, the Robot Raconteur node will often return a `ServiceInfo2` structure to the user. The `ServiceInfo2` structure has the following contents:
 
-* ServiceName
+* Name
 * RootObjectType
 * RootObjectImplements
 * ConnectionURL
@@ -115,7 +124,7 @@ A rough strategy for selecting URL priorities are, from best to worst:
 5. Secure TCP IPv6 link-local
 6. Secure TCP local subnet
 7. Secure TCP other
-8. Insecure TCP IPv6 link-cola
+8. Insecure TCP IPv6 link-local
 9. Insecure TCP local subnet
 10. Insecure TCP other
 11. Other
@@ -140,7 +149,7 @@ A filter has the following fields:
 * Root Object Type or Implements
 * Nodes
   * NodeID
-  * NodeID
+  * NodeName
   * Username
   * Credentials
 * ServiceNames

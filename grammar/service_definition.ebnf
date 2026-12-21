@@ -2,7 +2,7 @@
  * Robot Raconteur Service Definition grammar
  *
  * This file is the normative grammar of the Robot Raconteur Service
- * Definition Standard (draft/service_defintion.md). The rules appear in the
+ * Definition Standard (draft/service_definition.md). The rules appear in the
  * specification in the same order, and CI checks that the two are identical.
  *
  * Notation: W3C EBNF, as used in the XML 1.0 specification (section 6).
