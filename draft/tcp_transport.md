@@ -63,7 +63,7 @@ The port component of the URL specifies which TCP port from which the server is 
 
 ### path
 
-The path component is not used for standard TCP, and must be empty or a single slash (/). If using WebSockets, the path can be used to specify the filename of the target WebSocket on the HTTP server. Robot Raconteur ignores the path in this situation. If connection to a Robot Raconteur TCP Transport running in websocket compatibility mode, the path should be empty or a single slash(/).
+The path component is not used for standard TCP, and must be empty or a single slash (/). If using WebSockets through an HTTP server or proxy, the path can be used to specify the filename of the target WebSocket on that server, which forwards the connection to the TCP Transport. A Robot Raconteur TCP Transport accepting WebSockets directly only accepts the path `/` or `*` (a query string is ignored), and responds to any other path with `HTTP/1.1 404 File not found`. The path should therefore be empty or a single slash (/) when connecting to the TCP Transport directly, and an HTTP server or proxy that serves Robot Raconteur at another path must forward the request with the path `/`.
 
 ### nodename and nodeid
 
