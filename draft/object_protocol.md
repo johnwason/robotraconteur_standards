@@ -1520,7 +1520,7 @@ Wire packets are used to transmit the current value. The packet contains the new
 
 Wire packets do not have packet numbers. The receiver compares the *packettime* of each packet with the *packettime* of the last packet it accepted, and discards a packet that is not newer.
 
-The epoch for *packettime* is Jan 1, 1970, 00:00 UTC. The "nanoseconds" element is normalized to have the same sign as the "seconds" element, with an absolute value less than 1e9.
+The epoch for *packettime* is Jan 1, 1970, 00:00 UTC. The "nanoseconds" element is normalized to never have the opposite sign of the "seconds" element, with an absolute value less than 1e9. When "seconds" is 0, "nanoseconds" may be negative or positive.
 
 ##### Packet:
 
