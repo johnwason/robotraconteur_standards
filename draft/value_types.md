@@ -127,8 +127,10 @@ Pods are transmitted as arrays, similar to primitive types. Each array entry is 
 Pod fields are encoded as follows:
 
 * Numeric fields (scalars, arrays, and multi-dim arrays) are stored as plain numeric arrays of the field type. Scalars have one element. Multi-dim array fields are flattened to a single-dimensional array in column-major order, without a "dims" element; the dimensions are known from the service definition.
-* Pod fields are always stored as pod arrays (ElementType 110), even if the field is a scalar. The nested elements are numbered 0 to n-1 in order.
-* Named array fields are always stored as named arrays (ElementType 115), even if the field is a scalar, and multi-dim named array fields are flattened in the same way as numeric fields. For each element, the "ElementTypeName" is left blank to save memory. The type name is determined from the parent message element. Array indices are zero-indexed.
+* Pod fields are always stored as pod arrays (ElementType 110), even if the field is a scalar. The ElementTypeName is the fully qualified type name of the field's pod. The nested elements are numbered 0 to n-1 in order.
+* Named array fields are always stored as named arrays (ElementType 115), even if the field is a scalar, and multi-dim named array fields are flattened in the same way as numeric fields. The ElementTypeName is the fully qualified type name of the field's named array.
+
+For each nested pod element in the pod array, the "ElementTypeName" is left blank to save memory. The type name is determined from the parent message element. Array indices are zero-indexed.
 
 * ElementName or ElementNumber: Assigned by the parent *message element* or *message entry*
 * ElementType: 110

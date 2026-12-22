@@ -41,7 +41,7 @@ When used as a server, the Local Transport may either be started by NodeID, or b
 | Windows | Normal user | `<CSIDL_LOCAL_APPDATA>\RobotRaconteur\nodeids\<NodeName>` | The NodeID file itself |
 | Windows | System service | `<CSIDL_COMMON_APPDATA>\RobotRaconteur\nodeids\<NodeName>` | The NodeID file itself |
 
-`<USER_CONFIG_DIR>` is `$ROBOTRACONTEUR_USER_CONFIG_DIR` if set, otherwise `$XDG_CONFIG_HOME/RobotRaconteur` if `XDG_CONFIG_HOME` is set, otherwise `$HOME/.config/RobotRaconteur`. `<USER_RUN_DIR>` is defined in [Runtime Filesystem Directories and Files](#Runtime-Filesystem-Directories-and-Files).
+`<USER_CONFIG_DIR>` is `$ROBOTRACONTEUR_USER_CONFIG_DIR` if set, otherwise `$ROBOTRACONTEUR_USER_HOME/.config/RobotRaconteur` if `ROBOTRACONTEUR_USER_HOME` is set, otherwise `$XDG_CONFIG_HOME/RobotRaconteur` if `XDG_CONFIG_HOME` is set, otherwise `$HOME/.config/RobotRaconteur`. `<USER_RUN_DIR>` is defined in [Runtime Filesystem Directories and Files](#Runtime-Filesystem-Directories-and-Files).
 
 *The directories for CSIDL_LOCAL_APPDATA and CSIDL_COMMON_APPDATA are retrieved using the SHGetFolderPath Win32 command.*
 
@@ -82,6 +82,8 @@ Each user has a private run directory, `<USER_RUN_DIR>`:
 | Windows          | `$ROBOTRACONTEUR_USER_RUN_DIR` if set, otherwise `<CSIDL_LOCAL_APPDATA>\RobotRaconteur\run` | `<SYSTEM_RUN_DIR>\root` |
 
 The system run directory, `<SYSTEM_RUN_DIR>`, is `$ROBOTRACONTEUR_SYSTEM_RUN_DIR` if set, otherwise `/var/run/robotraconteur` on Linux and OSX, and `<CSIDL_COMMON_APPDATA>\RobotRaconteur\run` on Windows.
+
+On Linux and OSX, if `ROBOTRACONTEUR_SYSTEM_PREFIX` is set, it is prepended to the default system directories (`/etc/robotraconteur`, `/var/lib/robotraconteur` and `/var/run/robotraconteur`). A directory set by its own `ROBOTRACONTEUR_SYSTEM_*_DIR` variable, such as `ROBOTRACONTEUR_SYSTEM_RUN_DIR`, is used as given.
 
 *$XDG_RUNTIME_DIR is created by Systemd. It is typically a value like /run/user/1000, where 1000 is the UID of the user.*
 *`/tmp/robotraconteur-run-<uid>` is used when `XDG_RUNTIME_DIR` is not set. It must be a directory owned by the user and accessible only by the user (mode 0700).*

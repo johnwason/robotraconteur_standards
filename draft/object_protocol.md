@@ -1520,7 +1520,7 @@ Wire packets are used to transmit the current value. The packet contains the new
 
 Wire packets do not have packet numbers. The receiver compares the *packettime* of each packet with the *packettime* of the last packet it accepted, and discards a packet that is not newer.
 
-The epoch for *packettime* is Jan 1, 1970, 00:00 UTC. The "nanoseconds" element is normalized to have the same sign as the "seconds" element, with an absolute value less than 1e9.
+The epoch for *packettime* is Jan 1, 1970, 00:00 UTC. The "nanoseconds" element is normalized to never have the opposite sign of the "seconds" element, with an absolute value less than 1e9. When "seconds" is 0, "nanoseconds" may be negative or positive.
 
 ##### Packet:
 
@@ -1957,7 +1957,7 @@ The following ErrorType codes are currently defined:
 | DataSerializationError | 13 | RobotRaconteur.DataSerializationError | The supplied message could not be serialized to the transform connection |
 | MessageEntryNotFound | 14 | RobotRaconteur.MessageEntryNotFound | The required message entry was not found |
 | MessageElementNotFound | 15 | RobotRaconteur.MessageElementNotFound | The required message element was not found |
-| UnknownError | 16 | *implementation defined* | An unknown error has occurred. The ErrorName is the name of the original error type, which is implementation specific |
+| UnknownError | 16 | *implementation defined* | An unknown error has occurred. The ErrorName is implementation specific, for example the name of the original error type |
 | InvalidOperation | 17 | RobotRaconteur.InvalidOperation | The requested operation was invalid for the current state |
 | InvalidArgument | 18 | RobotRaconteur.InvalidArgument | The supplied argument was invalid for the operation or current state |
 | OperationFailed | 19 | RobotRaconteur.OperationFailed | The requested operation has failed |
@@ -1974,7 +1974,7 @@ The following ErrorType codes are currently defined:
 | KeyNotFound | 30 | RobotRaconteur.KeyNotFound | The supplied key was not found in a map |
 | InvalidConfiguration | 31 | RobotRaconteur.InvalidConfiguration | An invalid configuration was specified or encountered |
 | InvalidState | 32 | RobotRaconteur.InvalidState | An invalid state was specified or encountered |
-| RemoteError | 100 | *user defined* | An (possibly user defined) error or exception has occurred on the remote node |
+| RemoteError | 100 | *user defined* | An (possibly user defined) error or exception has occurred on the remote node. For an error that is not a Robot Raconteur error, the ErrorName is the implementation specific name of the original error type |
 | RequestTimeout | 101 | RobotRaconteur.RequestTimeout | The request operation has timed out. Either the operation took too long or communication failed |
 | ReadOnlyMember | 102 | RobotRaconteur.ReadOnlyMember | An attempt was made to write a read-only member |
 | WriteOnlyMember | 103 | RobotRaconteur.WriteOnlyMember | An attempt was made to read a write-only member |

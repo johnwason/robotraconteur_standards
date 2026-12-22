@@ -420,7 +420,7 @@ This declaration must only appear once.
 import         ::= 'import' S SERVICE_NAME NL
 ```
 
-This declaration can appear multiple times with unique arguments.
+This declaration can appear multiple times. Each import should name a different service definition. A repeated import should produce a warning, and the definition is imported once.
 
 ### Using
 
