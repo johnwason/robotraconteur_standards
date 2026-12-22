@@ -516,7 +516,7 @@ Direction: Client to Service
   * Element 2- (optional):
     * ElementName: "returnservicedefs"
     * ElementType: 11 (string)
-    * Data: "false" or "0" to not return service definitions. Any other value, or a missing element, returns them
+    * Data: "false" or "0" to not return service definitions. Surrounding whitespace is ignored and "false" is matched without regard to case. Any other value, or a missing element, returns them. Clients should send "true" or "false"
   * Element 3- (optional):
     * ElementName: "username"
     * ElementType: 11 (string)
